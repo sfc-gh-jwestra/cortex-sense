@@ -1,4 +1,4 @@
-business_domain: GAME_ANALYTICS_DEMO_CTX
+business_domain: GAME_ANALYTICS_CTX_V2
 status: active
 warehouse: COMPUTE_WH
 
@@ -25,13 +25,22 @@ sources:
         pattern: CORTEX_SENSE_DEMO.GAME_SALES.*
         user_prompt: "queries touching game sales tables"
 
+  # GAME_SALES_DASHBOARD runs on the container runtime (CREATE STREAMLIT ... FROM), so it has
+  # no ROOT_LOCATION the build can follow. Index the source install/04 uploads before creating it.
   - name: streamlit_apps
     type: snowflake_content
     enabled: true
     rules:
-      - type: pattern
-        pattern: CORTEX_SENSE_DEMO.GAME_SALES.GAME_SALES_DASHBOARD
+      - type: file
+        stage: CORTEX_SENSE_DEMO.PUBLIC.STREAMLIT_STAGE
+        file_pattern: game_sales_dashboard/
         user_prompt: "game sales dashboard Streamlit app — revenue by stream (digital, hardware, subscriptions), monetization type, platform commission, hardware by region and manufacturer, subscription tiers and ARPS, title leaderboard, exclusivity, customer accounts by region and platform"
+        provenance:
+          state: approved
+          origin: inferred-shown-to-user
+          sources:
+            - type: source_code
+              ref: "CORTEX_SENSE_DEMO.GAME_SALES.GAME_SALES_DASHBOARD"
 
   - name: semantic_views
     type: snowflake_content

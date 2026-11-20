@@ -1,6 +1,7 @@
 -- 04-deploy-streamlit
 -- GAME_SALES_DASHBOARD from streamlits/ (settings mirror streamlits/snowflake.yml).
--- The context indexes this app (streamlit_apps source), so deploy it before 07.
+-- The context indexes the files uploaded here (streamlit_apps file rule on
+-- STREAMLIT_STAGE/game_sales_dashboard/), so deploy it before 07 and re-run it after editing the app.
 -- Run from the repo root: snow sql -c <connection> --enable-templating NONE -f install/04-deploy-streamlit.sql
 
 -- Upload app files, keeping their folder layout (PUT doesn't recurse)

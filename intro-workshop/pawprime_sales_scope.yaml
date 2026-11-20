@@ -35,7 +35,3 @@ pending_asks:
     provenance:
       state: needs-feedback
       origin: declared-by-user
-  - ask: "business docs — stage path to metric definitions (net sales, gross margin)"
-    provenance:
-      state: needs-feedback
-      origin: inferred-shown-to-user
