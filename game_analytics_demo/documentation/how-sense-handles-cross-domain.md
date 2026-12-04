@@ -9,7 +9,7 @@ The demo deliberately gives that knowledge to one place only, Cortex Sense:
 
 - **No semantic view spans both domains.** `SV_GAME_SALES` is the only semantic view, and it models `GAME_SALES` alone. It has no relationship to `GAME_CATALOG`, so Cortex Analyst can't answer a catalog-level revenue question through it.
 - **No ontology connects them.** The demo builds no business ontology or other shared model that maps sales titles to catalog games.
-- **Cortex Sense supplies the cross-domain knowledge.** The context `GAME_ANALYTICS_CTX_V2` learns the joins from query history and is told the business rules through feedback rules (both described below). Only `GAME_AGENT_SENSE` uses it.
+- **Cortex Sense supplies the cross-domain knowledge.** The context `GAME_ANALYTICS_CTX_V2` is told the joins and business rules through feedback rules (described below). Only `GAME_AGENT_SENSE` uses it.
 
 That is the comparison the demo is built to show. The finance agent stops at the semantic view. The analyst agent can see and query both schemas, but has to guess the joins and falls into the traps. The Sense agent answers cross-domain questions correctly because Cortex Sense, and nothing else, teaches it how.
 
@@ -17,12 +17,9 @@ The rest of this page covers how Cortex Sense learns these joins and the pattern
 
 ## How Cortex Sense learns these joins
 
-Two install steps teach the patterns below:
+**Feedback rules** (`scripts/record_feedback.py`, run by `install/08-record-feedback.sql`) teach the patterns below. The rules state each lesson explicitly: map titles only through `SELECT DISTINCT TITLE_ID, CATALOG_GAME_ID FROM TITLE_CODE_XREF`, never use `TITLES.CATALOG_GAME_ID`, keep genres to `MATCH_STATUS = 'FULL'`, and so on. They apply as soon as they are recorded.
 
-1. **Query history** (`scripts/prime_query_history.py`, run by `install/05-prime-query-history.sql`). The script runs cross-domain queries that follow these join paths, so they land in `QUERY_HISTORY` and `ACCESS_HISTORY`. Cortex Sense mines that history for the tables that are joined together and the keys they are joined on. Every primed query follows the feedback rules, because Sense learns from whatever is in the history, including mistakes.
-2. **Feedback rules** (`scripts/record_feedback.py`, run by `install/08-record-feedback.sql`). The rules state each lesson explicitly: map titles only through `SELECT DISTINCT TITLE_ID, CATALOG_GAME_ID FROM TITLE_CODE_XREF`, never use `TITLES.CATALOG_GAME_ID`, keep genres to `MATCH_STATUS = 'FULL'`, and so on. They apply as soon as they are recorded.
-
-History shows Sense *how* the tables are joined; the rules tell it *why*, and which tempting shortcuts are wrong. The deterministic checks in `scripts/rule_checks.py` then confirm that the agents' SQL follows the rules.
+The rules tell Sense how the tables are joined, why, and which tempting shortcuts are wrong. The deterministic checks in `scripts/rule_checks.py` then confirm that the agents' SQL follows the rules.
 
 ## The patterns
 

@@ -5,7 +5,6 @@ The sources stay the single source of truth; re-run this after editing any of th
 
   install/02-load-data.sql             data/<SCHEMA>/*.parquet + sql/<SCHEMA>/**.sql
   install/03-deploy-semantic-view.sql  semantic_views/*.yaml
-  install/05-prime-query-history.sql   QUERIES in scripts/prime_query_history.py
   install/07-create-context.sql        context/scope.yaml
   install/08-record-feedback.sql       RECORDS in scripts/record_feedback.py
   install/09-deploy-agents.sql         agents/*.yaml
@@ -151,16 +150,6 @@ def gen_03():
     return "".join(parts)
 
 
-def gen_05():
-    prime = load_module("prime_query_history")
-    parts = [header("05-prime-query-history", "QUERIES in scripts/prime_query_history.py"),
-             "-- Rule-compliant queries Cortex Sense learns join patterns from. Rerunnable: each run adds\n"
-             "-- more history. Run before the context build (07) so the build sees them.\n\n"]
-    for label, sql in prime.QUERIES:
-        parts.append(f"-- {label}\n{sql.strip()};\n\n")
-    return "".join(parts)
-
-
 def gen_07():
     fb = load_module("record_feedback")
     ctx = {"name": fb.CONTEXT, "database_name": fb.DB, "schema_name": fb.SCHEMA}
@@ -231,7 +220,6 @@ def gen_10():
 GENERATED = {
     "02-load-data.sql": gen_02,
     "03-deploy-semantic-view.sql": gen_03,
-    "05-prime-query-history.sql": gen_05,
     "07-create-context.sql": gen_07,
     "08-record-feedback.sql": gen_08,
     "09-deploy-agents.sql": gen_09,

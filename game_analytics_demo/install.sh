@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the Cortex Sense gaming demo end to end: database, data, semantic view, dashboard,
-# query history, knowledge base, Cortex Sense context, feedback rules, agents, evals, demo UI.
+# knowledge base, Cortex Sense context, feedback rules, agents, evals, demo UI.
 #
 # Each step is a numbered file in install/ (or a command for 00, 13, 14) and runs in order:
 #   00 generate the SQL files from their sources   07 create the context and queue its build
@@ -8,8 +8,8 @@
 #   02 load data (tables, COPY INTO, views, DTs)   09 deploy the three agents
 #   03 semantic view SV_GAME_SALES                  10 eval dataset and configs
 #   04 Streamlit dashboard                          11 wait for the context build (often hours)
-#   05 prime query history                          12 run the three evals and wait for them
-#   06 upload the knowledge base                    13 build the UI data   14 start the UI
+#   06 upload the knowledge base                    12 run the three evals and wait for them
+#                                                   13 build the UI data   14 start the UI
 #
 # Usage: ./install.sh [--from NN] [--only NN] [--no-wait] [--list]
 #   --from NN   resume at step NN        --no-wait  stop at step 11 if the build isn't done
@@ -24,12 +24,12 @@ CONN="${SNOWFLAKE_CONNECTION_NAME:-CORTEX_SENSE_DEMO_CONN}"
 STATE="$ROOT/.install_state"
 POLL_SECONDS=300
 
-STEPS=(00 01 02 03 04 05 06 07 08 09 10 11 12 13 14)
+STEPS=(00 01 02 03 04 06 07 08 09 10 11 12 13 14)
 title() {  # bash 3.2 (macOS default) has no associative arrays
   case "$1" in
     00) echo "Generate install SQL from sources" ;;  01) echo "Database, schemas, stages" ;;
     02) echo "Load data" ;;                          03) echo "Semantic view SV_GAME_SALES" ;;
-    04) echo "Streamlit dashboard" ;;                05) echo "Prime query history" ;;
+    04) echo "Streamlit dashboard" ;;
     06) echo "Upload knowledge base" ;;              07) echo "Create Cortex Sense context" ;;
     08) echo "Record feedback rules" ;;              09) echo "Deploy agents" ;;
     10) echo "Eval dataset and configs" ;;           11) echo "Wait for context build" ;;

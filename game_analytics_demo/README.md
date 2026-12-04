@@ -23,17 +23,17 @@ It shows three things:
 ```
 game_analytics_demo/
 ├── install.sh              One-command installer (steps 00-14, resumable)
-├── install/                Numbered install SQL: 01-12 (02, 03, 05, 07-10 generated)
+├── install/                Numbered install SQL: 01-12 (02, 03, 07-10 generated; no 05)
 ├── agents/                 Agent specs (CORTEX_SENSE_DEMO.AGENTS)
 ├── semantic_views/         SV_GAME_SALES.yaml
 ├── cortex_project/         Semantic view YAML to object mapping
 ├── context/scope.yaml      Cortex Sense context scope
 ├── stage_files/            Knowledge-base documents
 ├── streamlits/             Game sales dashboard
-├── scripts/                generate_install_sql, record_feedback, prime_query_history,
-│                           build_web_data, rule_checks
+├── scripts/                generate_install_sql, record_feedback, build_web_data,
+│                           rule_checks
 ├── evaluations/demo/       Question bank and eval configs (finance, analyst, sense)
-├── documentation/          Database design, join paths, revenue types, query history priming
+├── documentation/          Database design, join paths, revenue types
 ├── sql/, data/             DDL and parquet data for GAME_CATALOG and GAME_SALES
 └── app/web/                Three-agent demo UI (Next.js + api_server.py)
 ```
@@ -116,7 +116,6 @@ snow sql -c CORTEX_SENSE_DEMO_CONN --enable-templating NONE -f install/<file>.sq
 | 02 | `02-load-data.sql` (generated) | Loads the data, in this order: uploads `data/<SCHEMA>/*.parquet` to the data stage, creates every base table from `sql/<SCHEMA>/tables/`, runs a `COPY INTO` for each table, and finally creates the functions, procedures, views and dynamic tables in dependency order. Table DDL is `CREATE OR REPLACE`. |
 | 03 | `03-deploy-semantic-view.sql` (generated) | Creates `SV_GAME_SALES` from `semantic_views/SV_GAME_SALES.yaml` with `SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML`. |
 | 04 | `04-deploy-streamlit.sql` | Uploads `streamlits/` and creates the `GAME_SALES_DASHBOARD` app on the container runtime. |
-| 05 | `05-prime-query-history.sql` (generated) | Runs 73 rule-compliant queries, so Cortex Sense learns correct join patterns from query history. See [documentation/how-query-history-is-primed.md](documentation/how-query-history-is-primed.md). |
 | 06 | `06-upload-knowledge-base.sql` | Uploads the strategy memo and EU brief from `stage_files/` to the knowledge-base stage. |
 | 07 | `07-create-context.sql` (generated) | Registers the Cortex Sense context, writes its scope from `context/scope.yaml`, and queues a build. |
 | 08 | `08-record-feedback.sql` (generated) | Records the business rules from `scripts/record_feedback.py`. They apply as soon as they're recorded. |
@@ -204,7 +203,7 @@ The UI has three tabs:
 - **Comparison.** This tab puts the three agents side by side for one question at a time. Each panel shows the agent's answer and its score, and badges for the business rules its SQL followed or broke. Below that is a numbered trace of what the agent did: the question it sent to Cortex Analyst, each SQL statement it ran with a preview of the first rows returned, and the chart it drew. The judge's explanation of the score follows. Under the three panels are the expected answer, the rows its ground-truth SQL returns, and a verdict for each agent. In live mode, you can ask your own question. It goes to all three agents and comes back with the same traces and rule checks, but no score.
 - **Analysis.** This tab summarizes all ten questions. It shows each agent's overall score, then a behavior table that gives, for each question, every agent's score, how many steps it took, which tables it touched, and its rule checks. All three answers follow, with their traces.
 
-The rule checks are deterministic regex checks of an agent's SQL against six of the feedback rules: sales-to-catalog mapping, monthly rather than cumulative income, lifecycle phases from release date, fully matched genres, income counted once per title, and a digital title taken from its product. A check skips exploratory queries such as `SELECT * ... LIMIT 3`, which only look at a table. `python3 scripts/rule_checks.py` confirms that all 73 primed queries pass every check.
+The rule checks are deterministic regex checks of an agent's SQL against six of the feedback rules: sales-to-catalog mapping, monthly rather than cumulative income, lifecycle phases from release date, fully matched genres, income counted once per title, and a digital title taken from its product. A check skips exploratory queries such as `SELECT * ... LIMIT 3`, which only look at a table.
 
 ## Agents
 
@@ -230,7 +229,7 @@ GAME_AGENT_SENSE (declared cortex_sense tool)
   └── game_analytics_context → CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX_V2
         ├── feedback rules        business definitions and procedures (served as corrections)
         ├── catalog_objects       table documents for GAME_CATALOG and GAME_SALES
-        ├── query_history         query patterns primed by install/05-prime-query-history.sql
+        ├── query_history         query patterns from account query history
         ├── streamlit_apps        GAME_SALES_DASHBOARD
         ├── semantic_views        SV_GAME_SALES (revenue model + verified queries)
         └── stage_files           FY2027 portfolio strategy memo, EU loot box regulatory brief
@@ -245,5 +244,5 @@ The project's Cortex Sense [scope.yaml](context/scope.yaml) references numerous 
 
 - **Feedback rules.** `RECORDS` in [`scripts/record_feedback.py`](scripts/record_feedback.py) is the source of truth for the business rules: definitions, procedures and retrieval steers. They're served to the agent as corrections at query time.
 - **Semantic view as context.** `SV_GAME_SALES` is a scope source, so its definitions, custom instructions and verified queries are documents the Sense agent reads. For the finance and analyst agents, it's their Cortex Analyst tool.
-- **Query history.** The primed queries teach correct join patterns; see [documentation/how-query-history-is-primed.md](documentation/how-query-history-is-primed.md).
+- **Query history.** The `query_history` source mines the account's existing query history for join patterns.
 - **Knowledge base.** The strategy memo and EU brief in `stage_files/` are indexed through the `stage_files` source.

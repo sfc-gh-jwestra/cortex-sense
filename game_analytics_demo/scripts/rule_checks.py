@@ -7,8 +7,6 @@ traces) and app/web/api_server.py (live runs), so both show the same flags.
 
     from rule_checks import check_sql
     check_sql(sql) -> [{"rule": ..., "status": "pass" | "fail", "reason": ...}]
-
-Self-test: python3 scripts/rule_checks.py   (every query in prime_query_history.py must pass)
 """
 import re
 
@@ -137,20 +135,3 @@ def check_steps(steps):
             if prev is None or (prev["status"] == "pass" and f["status"] == "fail"):
                 merged[f["rule"]] = f
     return list(merged.values())
-
-
-if __name__ == "__main__":
-    import importlib.util
-    import pathlib
-
-    spec = importlib.util.spec_from_file_location(
-        "prime", pathlib.Path(__file__).resolve().parent / "prime_query_history.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    bad = 0
-    for label, sql in mod.QUERIES:
-        fails = [f for f in check_sql(sql) if f["status"] == "fail"]
-        if fails:
-            bad += 1
-            print(f"FAIL  {label}: {[f['rule'] for f in fails]}")
-    print(f"{len(mod.QUERIES) - bad}/{len(mod.QUERIES)} primed queries pass every rule check")
