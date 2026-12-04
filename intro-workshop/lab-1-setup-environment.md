@@ -48,9 +48,7 @@ All objects live in `CORTEX_SENSE_DEMO.WORKSHOP`. The data is synthetic and dete
 
 - A Snowflake role that can create databases and schemas (for example `ACCOUNTADMIN` or `SYSADMIN`) and a running warehouse
 - The [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index) (`snow`) with a connection configured
-- Python 3.9 or later
-
-The commands below use the connection `CORTEX_SENSE_DEMO_CONN`. Swap in your own connection name, or set `SNOWFLAKE_CONNECTION_NAME` for the Python script.
+The commands below use the connection `CORTEX_SENSE_DEMO_CONN`. Swap in your own connection name.
 
 ### Step 1: Create the database, schema, tables and data
 
@@ -82,19 +80,7 @@ This creates `CORTEX_SENSE_DEMO.WORKSHOP.SV_PET_STORE`, which defines:
 
 > The `revenue` metric includes every order status. Add `WHERE orders.order_status <> 'Cancelled'` to get net sales.
 
-### Step 3: Prime the query history
-
-```bash
-python3 intro-workshop/scripts/prime_query_history.py
-```
-
-This runs 22 realistic analyst queries (8 against the semantic view, 14 hand-written SQL against the tables) so `QUERY_HISTORY` and `ACCESS_HISTORY` show how the tables are really joined, filtered and aggregated. Cortex Sense learns from this history in later labs.
-
-Expect `Done: 22 succeeded, 0 failed`. Running it again just adds more history.
-
-> `ACCOUNT_USAGE` views can lag by up to a few hours, so run this step early.
-
-### Step 4: Verify
+### Step 3: Verify
 
 ```sql
 SELECT

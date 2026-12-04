@@ -2,7 +2,7 @@
 
 ## Overview
 
-In Lab 1 you built the PawPrime tables, the `SV_PET_STORE` semantic view, and a query history that shows how analysts really use the data. In this lab you turn all of that into a **Cortex Sense context**: a grounded knowledge layer that tells CoCo what the tables mean, how they join, and how metrics are defined.
+In Lab 1 you built the PawPrime tables, and the `SV_PET_STORE` semantic view. In this lab you turn all of that into a **Cortex Sense context**: a grounded knowledge layer that tells CoCo what the tables mean, how they join, and how metrics are defined.
 
 You will:
 
@@ -17,7 +17,7 @@ Everything, including the context itself, is stored in `CORTEX_SENSE_DEMO.WORKSH
 
 ### Prerequisites
 
-- Lab 1 completed, including Step 3 (prime the query history). Query history in `ACCOUNT_USAGE` can lag by a few hours, so the scan finds more patterns the longer it has been since you ran the primer.
+- Lab 1 completed
 - Cortex Code (CoCo) connected to the same account and role you used in Lab 1
 - A warehouse the build can run on
 
