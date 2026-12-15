@@ -13,7 +13,7 @@ PawPrime's data is owned by two teams, each in its own schema:
 
 Each team built a semantic view for its own domain. Neither team documented how the two domains connect. Business users, though, keep asking questions that cross the line: *net sales by customer region*, *average order value by loyalty tier*, *how many Gold customers bought aquarium gear*.
 
-This workshop shows how a single **Cortex Sense context** over both domains answers single-domain questions out of the box, fails on cross-domain questions, and then answers them after you teach it the join with one feedback rule.
+This workshop shows how a single **Cortex Sense context** over both domains answers single-domain questions out of the box, fails on cross-domain questions, and then answers them after you publish the order-to-customer relationship in a Business Ontology.
 
 In this lab you build the data foundation:
 

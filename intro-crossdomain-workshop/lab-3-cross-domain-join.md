@@ -2,7 +2,7 @@
 
 ## Overview
 
-In Lab 2 the `PAWPRIME_360` context answered a customers question and a commerce question. Each one stayed inside a single domain. In this lab you ask questions that need **both** domains, see the context fail because nothing tells it how orders relate to customers, then teach it the join with one **feedback rule** and prove the fix with an eval.
+In Lab 2 the `PAWPRIME_360` context answered a customers question and a commerce question. Each one stayed inside a single domain. In this lab you ask questions that need **both** domains, see the context fail because nothing tells it how orders relate to customers, then publish the join as a relationship in the **Business Ontology** you created in Lab 2 and prove the fix with an eval.
 
 You will:
 
@@ -10,8 +10,9 @@ You will:
 2. Create a Cortex Agent for the context
 3. Generate an eval set
 4. Run a baseline eval and see the isolated outcome
-5. Teach the cross-domain join with a feedback rule
-6. Re-run the eval, compare the runs, and spot-check the SQL
+5. Author the cross-domain relationship in the Business Ontology
+6. Tell the agent to read the ontology, and redeploy it
+7. Re-run the eval, compare the runs, and spot-check the SQL
 
 ### Prerequisites
 
@@ -29,7 +30,7 @@ First, ask the context directly how the domains connect.
 
 **Copy-this-Prompt:**
 
-> $cortex-sense query PAWPRIME_360 about how orders relate to customers
+> $context-builder query PAWPRIME_360 about how orders relate to customers
 
 Expect the context to describe `ORDERS`, `ORDER_ITEM` and `PRODUCT` (and how they join to each other) and, separately, `CUSTOMER`, but **no** relationship between `ORDERS` and `CUSTOMER`. `ORDERS.BILL_TO_ID` is described only as a billing account reference.
 
@@ -49,7 +50,7 @@ The eval scores a live **Cortex Agent** that answers questions using the context
 
 **Copy-this-Prompt:**
 
-> With /cortex-sense, set up an agent for the PAWPRIME_360 context. Create it in the CORTEX_SENSE_DEMO.WORKSHOP_COMMERCE schema.
+> With $context-builder, set up an agent for the PAWPRIME_360 context. Create it in the CORTEX_SENSE_DEMO.WORKSHOP_COMMERCE schema.
 
 CoCo proposes an agent spec: the agent name, where it's stored, the context it reads from (`PAWPRIME_360`) and the warehouse it runs on. Review it and confirm when asked. Write down the agent's fully qualified name; the eval runs against it.
 
@@ -59,7 +60,7 @@ An eval set is a list of business questions, each with a confirmed **expected an
 
 **Copy-this-Prompt:**
 
-> $cortex-sense resume PAWPRIME_360 — generate eval
+> $context-builder resume PAWPRIME_360 — generate eval
 
 CoCo proposes an expected answer for each question and shows them in a review table. For each question:
 
@@ -98,51 +99,61 @@ When the run finishes, CoCo shows a score per question and a Snowsight link with
 - Controls (q5-q7) **pass**: each domain answers its own questions.
 - Cross-domain questions (q1-q4) **fail**: the agent declines, or it invents a join that doesn't match the expected answer.
 
-Open one cross-domain failure in Snowsight and read the agent's SQL or its refusal. Write down the scores so you can compare them in Step 6.
+Open one cross-domain failure in Snowsight and read the agent's SQL or its refusal. Write down the scores so you can compare them in Step 7.
 
 To learn more about agent evaluations, see [Cortex Agent evaluations](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-evaluations).
 
-## Step 5: Teach the cross-domain join
+## Step 5: Author the cross-domain relationship in the ontology
 
-Feedback rules are standing instructions the context applies on top of what it learned from the build. The missing piece is a **relationship** between two business entities: an **order** (commerce domain) belongs to a **customer** (customers domain). You know it; the data doesn't say it.
+The missing piece is a **relationship** between two business entities: an **order** (commerce domain) belongs to a **customer** (customers domain). You know it; the data doesn't say it. Business meaning like this is governed in the Business Ontology you generated in Lab 2, not recorded as a feedback rule.
 
-> **How a relationship rule works.** A feedback rule is not a structured join like a semantic view `RELATIONSHIPS` clause. It's a short instruction the agent reads when a question matches it. So state the entity relationship first, in business terms ("every order belongs to one customer"), then the key the SQL needs (`BILL_TO_ID = CUSTOMER_ID`). The entity wording helps the rule match business questions; the key tells the agent how to write the join.
-
-**Copy-this-Prompt:**
-
-> $cortex-sense feedback PAWPRIME_360: record a relationship between orders and customers. Every order belongs to exactly one customer; a customer can have many orders. An order in WORKSHOP_COMMERCE.ORDERS is linked to its customer in WORKSHOP_CUSTOMERS.CUSTOMER by ORDERS.BILL_TO_ID = CUSTOMER.CUSTOMER_ID. This is the only link between the commerce and customers domains. Order lines (ORDER_ITEM) and products (PRODUCT) reach the customer through ORDERS. For order-level measures such as average order value, total each order's lines first, then join to CUSTOMER. Use this for questions about how orders relate to customers, and for sales, orders, AOV or buyers by customer region, loyalty tier, pet type, Autoship enrollment or signup date.
-
-CoCo drafts the feedback record and shows a confirm card with:
-
-- **Type:** relationship
-- **Rule:** every order belongs to one customer; `ORDERS.BILL_TO_ID = CUSTOMER.CUSTOMER_ID`; `ORDER_ITEM` and `PRODUCT` reach the customer through `ORDERS`; aggregate to the order before joining for order-level measures
-- **Matches questions like:** how orders relate to customers; sales, orders, AOV or buyers by customer region, tier, pet type, Autoship or signup
-- **Tables:** `WORKSHOP_COMMERCE.ORDERS`, `WORKSHOP_CUSTOMERS.CUSTOMER`
-- **Concepts:** order, customer
-
-Check the rule says exactly what you meant, then confirm it. If CoCo asks whether it looks right, answer `looks right` to approve and store it.
-
-If the rule is still waiting for approval and you own the context:
+CoCo drafts one item at a time and shows a preview before anything is saved. First, relate the two concepts:
 
 **Copy-this-Prompt:**
 
-> Approve the cross-domain join feedback rule for the PAWPRIME_360 context.
+> $context-builder in the PAWPRIME_360 domain, add a relationship: every Order is placed by exactly one Customer, and a Customer can have many Orders.
 
-Verify it's stored:
+CoCo shows a preview with the Domain, both endpoint nodes, the relationship type, and whether it is a new draft. Check it, then confirm the draft. If CoCo cannot find the Order or Customer node, finish publishing the Lab 2 drafts first.
+
+Then link the physical join to the concepts:
 
 **Copy-this-Prompt:**
 
-> List my feedback rules for the PAWPRIME_360 context
+> $context-builder in the PAWPRIME_360 domain, record that the Order concept is represented by CORTEX_SENSE_DEMO.WORKSHOP_COMMERCE.ORDERS and the Customer concept by CORTEX_SENSE_DEMO.WORKSHOP_CUSTOMERS.CUSTOMER, joined by ORDERS.BILL_TO_ID = CUSTOMER.CUSTOMER_ID. ORDER_ITEM and PRODUCT reach the customer through ORDERS.
 
-Expect one rule:
+Confirm the draft if it says what you meant. If a representation is already linked from Lab 2, CoCo shows an edit instead of a new item.
 
-| Type | Rule | State |
-|---|---|---|
-| Relationship | Every order belongs to one customer: `WORKSHOP_COMMERCE.ORDERS.BILL_TO_ID` = `WORKSHOP_CUSTOMERS.CUSTOMER.CUSTOMER_ID`. ORDER_ITEM and PRODUCT reach the customer through ORDERS; aggregate to the order before joining CUSTOMER. | active |
+Finally, publish only these drafts:
 
-If it shows `needs_feedback`, it hasn't been approved yet.
+**Copy-this-Prompt:**
 
-## Step 6: Re-run the eval and compare
+> publish the drafts I just created in the PAWPRIME_360 domain
+
+CoCo asks for a separate confirmation of the exact items. Nothing takes effect until you confirm.
+
+> **Why not feedback?** Feedback records are for operating guidance such as "prefer this table" or "always exclude cancelled orders". A relationship between Order and Customer is business meaning, so it belongs in the ontology where it is reviewed and governed.
+
+> **Aggregation caution.** For order-level measures such as average order value, total each order's lines first, then join to `CUSTOMER`. If the agent still averages line totals, record a short **procedural** feedback rule: "For order-level measures by customer attribute, aggregate ORDER_ITEM to the order before joining CUSTOMER."
+
+## Step 6: Tell the agent to read the ontology, and redeploy it
+
+Publishing the relationship is not enough on its own. Cortex Sense retrieval does not return the join key, so an agent with only the Sense tool still treats the join as undocumented and refuses or skips it. The agent has to be told to read the ontology directly. It does this with read-only SQL (`system_execute_sql`) against the published node.
+
+Add an **Entity relationships** instruction to the end of the agent's orchestration instructions, then redeploy.
+
+**Copy-this-Prompt:**
+
+```text
+With $context-builder, add the paragraph below to the end of the orchestration instructions of the PAWPRIME_360 agent in CORTEX_SENSE_DEMO.WORKSHOP_COMMERCE, and redeploy the agent. Show me the change before you deploy it. Keep the paragraph exactly as written.
+
+Entity relationships: for governed meaning about how entities relate or which tables implement a concept, also search business ontology. Then read the node with SELECT SYSTEM$GET_ONTOLOGY_TERM('<domain>.<node>') for its ACTIVE relationships and SELECT SYSTEM$GET_ONTOLOGY_TERM_ASSETS('<termId>', '') for its bound tables and join notes. If the ontology states the join columns, use them and cite the ontology node; the rule above about an undocumented join then no longer applies. Use system_execute_sql only for these read calls and read-only queries: never run DDL or DML, and never call a SYSTEM$ function that creates, changes or deletes ontology content.
+```
+
+CoCo shows the updated instructions and asks you to confirm before it changes the agent. Keep the paragraph on its own line so it is easy to find.
+
+> **Why this works:** with the instruction in place, the agent reads `SYSTEM$GET_ONTOLOGY_TERM('PAWPRIME_360.Order')` before it writes cross-domain SQL. That read returns the published `placed By` relationship and the representation note `ORDERS.BILL_TO_ID = CUSTOMER.CUSTOMER_ID`. Without the instruction, no question reads the ontology and q1-q4 fail as they did at baseline.
+
+## Step 7: Re-run the eval and compare
 
 **Copy-this-Prompt:**
 
@@ -159,7 +170,7 @@ Then compare the two runs:
 - Cross-domain questions (q1-q4) **improve** to passing.
 - Controls (q5-q7) stay passing, with no regressions.
 
-If a cross-domain question still fails, open its Snowsight link. If the agent didn't use the join, the rule probably didn't match how the question was phrased; record the rule again with that phrasing added to the "use this for" sentence, then re-run.
+If a cross-domain question still fails, open its Snowsight link. If the agent didn't use the join, check that the relationship and representations are published (not still drafts), that the Step 6 instruction is in the deployed agent, and add the procedural aggregation rule above, then re-run.
 
 ### Spot-check in CoCo
 
@@ -169,13 +180,13 @@ Ask the isolation-test question again:
 
 > Using the PAWPRIME_360 context, what were net sales by customer region in the first half of 2026?
 
-The SQL should now join `WORKSHOP_COMMERCE.ORDERS` to `WORKSHOP_CUSTOMERS.CUSTOMER` on `BILL_TO_ID = CUSTOMER_ID`, exclude `Cancelled` orders, and return South $27,629.34 first. CoCo ends the answer with a Cortex Sense citation line, which includes your feedback rule.
+The SQL should now join `WORKSHOP_COMMERCE.ORDERS` to `WORKSHOP_CUSTOMERS.CUSTOMER` on `BILL_TO_ID = CUSTOMER_ID`, exclude `Cancelled` orders, and return South $27,629.34 first. CoCo ends the answer with a Cortex Sense citation line that references the ontology relationship you published.
 
-One rule, recorded once, connected two domains that no table, comment or semantic view connected.
+One published relationship connected two domains that no table, comment or semantic view connected.
 
 ## Cleanup
 
-The context, agent, eval dataset and feedback rule live in `CORTEX_SENSE_DEMO.WORKSHOP_COMMERCE`, so the Lab 1 teardown removes them with everything else:
+The context, agent and eval dataset live in `CORTEX_SENSE_DEMO.WORKSHOP_COMMERCE`, so the Lab 1 teardown removes them with everything else. The `PAWPRIME_360` Business Ontology Domain is not in that schema; delete it separately by asking `$context-builder` to delete the PAWPRIME_360 domain (it shows an impact preview first):
 
 ```bash
 snow sql -c CORTEX_SENSE_DEMO_CONN -f sql/99_teardown.sql
