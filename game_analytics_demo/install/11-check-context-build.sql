@@ -8,6 +8,6 @@ SELECT ctx:last_processed_at::STRING AS last_processed_at,
        COALESCE(TRY_TO_TIMESTAMP_TZ(ctx:last_processed_at::STRING) > '1971-01-01'::TIMESTAMP_TZ, FALSE) AS context_ready
 FROM (
   SELECT TRY_PARSE_JSON(SYSTEM$CORTEX_AGENT_CORTEX_CONTEXT_BUILDER(
-    '{"action":"get-context","parameters":{"name":"GAME_ANALYTICS_CTX_V2","database_name":"CORTEX_SENSE_DEMO","schema_name":"CONTEXTS"}}'
+    '{"action":"get-context","parameters":{"name":"GAME_ANALYTICS_CTX","database_name":"CORTEX_SENSE_DEMO","schema_name":"CONTEXTS"}}'
   )):response_structured:cortex_context AS ctx
 );

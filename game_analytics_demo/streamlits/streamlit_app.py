@@ -12,7 +12,9 @@ st.set_page_config(page_title="Game Sales Dashboard", page_icon=":video_game:", 
 S = "CORTEX_SENSE_DEMO.GAME_SALES"
 C = "CORTEX_SENSE_DEMO.GAME_CATALOG"
 GRAINS = ("month", "quarter", "year")
-# Sales titles map to catalog games through the title-code xref; one row per title code, so dedupe first.
+# TITLE_CODE_XREF has one row per title code (a title on one PlayStation platform; PlayStation codes only).
+# It is not one row per title, so dedupe to (title_id, catalog_game_id) before joining revenue to the catalog.
+# Never use it for total revenue: non-PlayStation sales have no code.
 TITLE_MAP = f"SELECT DISTINCT title_id, catalog_game_id FROM {S}.TITLE_CODE_XREF"
 
 
@@ -91,7 +93,7 @@ with st.sidebar:
         st.info("Select an end date.")
         st.stop()
     start, end = rng
-    sel_platforms = st.multiselect("Platforms", platforms_df["platform_name"].tolist())
+    sel_platforms = st.multiselect("Sales platforms", platforms_df["platform_name"].tolist())
     sel_regions = st.multiselect("Regions (hardware & customers)", regions)
     grain = st.radio("Time grain", GRAINS, horizontal=True)
     st.caption(f"Source: `{S}`")
@@ -203,6 +205,11 @@ with tabs[0]:
     c[1].metric("Platform commission", fmt_money(cur.digital - cur.digital_net), border=True)
     c[2].metric("Hardware units sold", f"{int(cur.hw_units):,}", delta(cur.hw_units, prev.hw_units), border=True)
     c[3].metric("Paying subscribers", f"{int(cur.subscribers):,}", delta(cur.subscribers, prev.subscribers), border=True)
+    st.caption(
+        "Total gross revenue = hardware + subscription + digital, each summed separately. "
+        "Sales platform filters apply to digital and hardware, and region filters to hardware only; "
+        "neither filters subscription revenue."
+    )
 
     streams = q_streams()
     left, right = st.columns([2, 1])
@@ -251,10 +258,10 @@ with tabs[1]:
         p,
     )
     with st.container(border=True):
-        st.subheader("Digital gross revenue by platform")
+        st.subheader("Digital gross revenue by sales platform")
         ch = alt.Chart(by_plat).mark_line(point=False).encode(
             x=alt.X("period:T", title=None), y=alt.Y("gross_revenue:Q", title="Gross revenue"),
-            color=alt.Color("platform_name:N", title="Platform"),
+            color=alt.Color("platform_name:N", title="Sales platform"),
             tooltip=["period:T", "platform_name", alt.Tooltip("gross_revenue:Q", format="$,.0f")],
         )
         show(ch, by_plat, "dg_plat")
@@ -295,7 +302,7 @@ with tabs[1]:
 
     a, b = st.columns(2)
     with a, st.container(border=True):
-        st.subheader("Platform commission by platform")
+        st.subheader("Platform commission by sales platform")
         com = run(
             f"""SELECT pl.platform_name, SUM(t.gross_revenue) AS gross_revenue,
                        SUM(t.gross_revenue - t.net_developer_revenue) AS commission,
@@ -598,7 +605,7 @@ with tabs[5]:
         show(ch, ss, "cu_status")
 
     with st.container(border=True):
-        st.subheader("Accounts by platform")
+        st.subheader("Accounts by sales platform")
         ap = run(
             f"""SELECT pl.platform_name, COUNT(*) AS accounts
                 FROM {S}.CUSTOMER_ACCOUNTS a JOIN {S}.PLATFORMS pl ON pl.platform_id = a.platform_id
@@ -628,16 +635,10 @@ with tabs[5]:
         show(ch, pr, "cu_pr")
 
 # ---------------- Franchises & genres (cross-domain: GAME_SALES revenue x GAME_CATALOG attributes)
-# Genre level -> (source join, genre column). Fixed choices only; never built from user input.
+# Genre level -> (genre table, membership filter, genre column). Fixed choices only; never built from user input.
 GENRE_LEVELS = {
-    "Detailed": (
-        f"JOIN {C}.GAME_GENRE_CLASSIFICATION gg ON gg.game_id = x.catalog_game_id AND gg.match_status = 'FULL'",
-        "gg.genre",
-    ),
-    "Top level": (
-        f"JOIN {C}.VW_GAME_GENRE_ROLLUP gg ON gg.game_id = x.catalog_game_id AND gg.rollup_depth = 1",
-        "gg.rollup_genre",
-    ),
+    "Detailed": (f"{C}.GAME_GENRE_CLASSIFICATION", "match_status = 'FULL'", "genre"),
+    "Top level": (f"{C}.VW_GAME_GENRE_ROLLUP", "rollup_depth = 1", "rollup_genre"),
 }
 
 with tabs[6]:
@@ -645,7 +646,8 @@ with tabs[6]:
     mw = "m.revenue_month >= %(start)s AND m.revenue_month <= %(end)s"
     st.caption(
         f"Digital game revenue from `{S}.MONTHLY_REVENUE`, mapped to catalog games in `{C}` through "
-        f"`TITLE_CODE_XREF` (deduplicated to one game per title). Respects the date range filter."
+        f"`TITLE_CODE_XREF`, which has one row per PlayStation title code; the query reduces it to one game per title. "
+        f"Respects the date range filter."
     )
 
     with st.container(border=True):
@@ -673,23 +675,44 @@ with tabs[6]:
         h.subheader("Top 5 genres by revenue, by year")
         level = ctl.segmented_control("Genre level", list(GENRE_LEVELS), default="Detailed", key="fg_level")
         level = level or "Detailed"
-        genre_join, genre_col = GENRE_LEVELS[level]
+        genre_table, genre_filter, genre_col = GENRE_LEVELS[level]
+        # LEFT JOIN the title map so revenue that never reaches a genre is reported, not dropped:
+        # 'Unmapped' (title has no catalog game) and 'No full genre match' (game has no genre at this level).
         gy_sql = f"""WITH title_map AS ({TITLE_MAP}),
-            genre_rev AS (
-              SELECT YEAR(m.revenue_month) AS revenue_year, {genre_col} AS genre,
-                     SUM(m.monthly_income) AS income, COUNT(DISTINCT gg.game_id) AS games
+            rev AS (
+              SELECT YEAR(m.revenue_month) AS revenue_year, m.title_id, x.catalog_game_id,
+                     SUM(m.monthly_income) AS income
               FROM {S}.MONTHLY_REVENUE m
-              JOIN title_map x ON x.title_id = m.title_id
-              {genre_join}
+              LEFT JOIN title_map x ON x.title_id = m.title_id
               WHERE {mw}
+              GROUP BY 1, 2, 3),
+            genre_rev AS (
+              SELECT r.revenue_year, gg.{genre_col} AS genre,
+                     SUM(r.income) AS income, COUNT(DISTINCT gg.game_id) AS games
+              FROM rev r
+              JOIN {genre_table} gg ON gg.game_id = r.catalog_game_id AND gg.{genre_filter}
+              GROUP BY 1, 2),
+            ranked AS (
+              SELECT revenue_year, genre, income, games,
+                     RANK() OVER (PARTITION BY revenue_year ORDER BY income DESC) AS genre_rank
+              FROM genre_rev),
+            not_in_a_genre AS (
+              SELECT r.revenue_year,
+                     IFF(r.catalog_game_id IS NULL, 'Unmapped', 'No full genre match') AS genre,
+                     SUM(r.income) AS income, COUNT(DISTINCT r.title_id) AS games, NULL AS genre_rank
+              FROM rev r
+              WHERE r.catalog_game_id IS NULL
+                 OR NOT EXISTS (SELECT 1 FROM {genre_table} g
+                                WHERE g.game_id = r.catalog_game_id AND g.{genre_filter})
               GROUP BY 1, 2)
-            SELECT revenue_year, genre, income, games,
-                   RANK() OVER (PARTITION BY revenue_year ORDER BY income DESC) AS genre_rank
-            FROM genre_rev
-            QUALIFY genre_rank <= 5
-            ORDER BY revenue_year, genre_rank"""
-        gy = run(gy_sql, p)
-        gy["year"] = gy["revenue_year"].astype(str)
+            SELECT revenue_year, genre, income, games, genre_rank FROM ranked WHERE genre_rank <= 5
+            UNION ALL
+            SELECT revenue_year, genre, income, games, genre_rank FROM not_in_a_genre
+            ORDER BY revenue_year, genre_rank NULLS LAST"""
+        gy_all = run(gy_sql, p)
+        gy_all["year"] = gy_all["revenue_year"].astype(str)
+        gy = gy_all[gy_all["genre_rank"].notna()]
+        gaps = gy_all[gy_all["genre_rank"].isna()]
         ch = alt.Chart(gy).mark_bar().encode(
             x=alt.X("year:N", title=None), xOffset=alt.XOffset("genre_rank:O"),
             y=alt.Y("income:Q", title="Income"),
@@ -697,6 +720,12 @@ with tabs[6]:
             tooltip=["year", "genre_rank", "genre", "games", alt.Tooltip("income:Q", format="$,.0f")],
         )
         show(ch, gy[["year", "genre_rank", "genre", "games", "income"]], "fg_gy")
+        if not gaps.empty:
+            st.caption(
+                "Revenue not in any genre at this level (Unmapped = title has no catalog game; "
+                "No full genre match = game has no genre at this level). Games column counts titles here."
+            )
+            st.dataframe(gaps[["year", "genre", "games", "income"]], hide_index=True)
         st.warning(
             "Genre revenue overlaps: a game belongs to several genres and its full revenue counts in each "
             "one, so genre totals add up to more than total revenue. Compare genres with each other, not as "

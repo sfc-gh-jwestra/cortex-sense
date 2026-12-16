@@ -4,7 +4,7 @@ evaluation:
     agent_type: "CORTEX AGENT"
   run_params:
     label: "demo_finance_vs_sense"
-    description: "With Cortex Sense: GAME_AGENT_SENSE on CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX_V2"
+    description: "With Cortex Sense: GAME_AGENT_SENSE on CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX"
   source_metadata:
     type: "dataset"
     dataset_name: "CORTEX_SENSE_DEMO.EVALS.DEMO_FINANCE_VS_SENSE_V4"

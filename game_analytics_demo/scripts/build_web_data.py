@@ -50,7 +50,7 @@ AGENTS = [
     {"key": "analyst", "agent": "GAME_AGENT_ANALYST", "run": "analyst_v4",
      "label": "Capable analyst", "sublabel": "GAME_AGENT_ANALYST: Cortex Analyst + catalog search + own SQL"},
     {"key": "sense", "agent": "GAME_AGENT_SENSE", "run": "sense_v5",
-     "label": "With Cortex Sense", "sublabel": "GAME_AGENT_SENSE: GAME_ANALYTICS_CTX_V2"},
+     "label": "With Cortex Sense", "sublabel": "GAME_AGENT_SENSE: GAME_ANALYTICS_CTX"},
 ]
 AGENT_DB, AGENT_SCHEMA = "CORTEX_SENSE_DEMO", "AGENTS"
 

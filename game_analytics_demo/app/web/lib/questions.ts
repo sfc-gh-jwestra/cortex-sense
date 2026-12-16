@@ -12,7 +12,7 @@ export const API_URL = "http://localhost:5001";
 export const AGENTS: { key: AgentKey; label: string; sublabel: string; color: string }[] = [
   { key: "finance", label: "Without Cortex Sense", sublabel: "GAME_AGENT_FINANCE: Cortex Analyst over SV_GAME_SALES", color: "var(--baseline)" },
   { key: "analyst", label: "Capable analyst", sublabel: "GAME_AGENT_ANALYST: Cortex Analyst + catalog search + own SQL", color: "var(--analyst)" },
-  { key: "sense", label: "With Cortex Sense", sublabel: "GAME_AGENT_SENSE: GAME_ANALYTICS_CTX_V2", color: "var(--sense)" },
+  { key: "sense", label: "With Cortex Sense", sublabel: "GAME_AGENT_SENSE: GAME_ANALYTICS_CTX", color: "var(--sense)" },
 ];
 
 export const PASS = 0.67;

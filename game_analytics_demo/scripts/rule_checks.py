@@ -90,6 +90,17 @@ def _txn_title(sql):
     return None
 
 
+def _goty_wins(sql):
+    # Breakout hit: Game_of_the_Year and Ultimate_Game_of_the_Year both count, wins only.
+    if not _has(r"GAME_OF_THE_YEAR", sql):
+        return None
+    if not _has(r"WON_OR_NOMINATED\s*=\s*'won'", sql):
+        return ("fail", "Counted Game of the Year without WON_OR_NOMINATED = 'won'; nominations are not wins.")
+    if _has(r"AWARD_NAME\s*=\s*'Game_of_the_Year'", sql):
+        return ("fail", "Matched only 'Game_of_the_Year'; 'Ultimate_Game_of_the_Year' also counts as a Game of the Year win.")
+    return ("pass", "Counted won Game of the Year and Ultimate Game of the Year awards.")
+
+
 CHECKS = [
     ("Sales-to-catalog mapping", _sales_to_catalog),
     ("Monthly income, not cumulative", _cumulative_income),
@@ -97,6 +108,7 @@ CHECKS = [
     ("Fully matched genres", _genre_full_match),
     ("Income counted once per title", _sum_distinct_income),
     ("Digital title via product", _txn_title),
+    ("Game of the Year wins", _goty_wins),
 ]
 
 

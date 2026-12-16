@@ -122,7 +122,7 @@ $$;
 CREATE OR REPLACE AGENT CORTEX_SENSE_DEMO.AGENTS.GAME_AGENT_SENSE
   FROM SPECIFICATION $$
 # GAME_AGENT_SENSE — CORTEX_SENSE_DEMO.AGENTS
-# "With Cortex Sense": grounded by CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX_V2
+# "With Cortex Sense": grounded by CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX
 # through a declared cortex_sense tool (game_analytics_context).
 
 models:
@@ -175,7 +175,7 @@ tools:
 
 tool_resources:
   game_analytics_context:
-    context_name: CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX_V2
+    context_name: CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX
     execution_environment:
       type: warehouse
       warehouse: COMPUTE_WH

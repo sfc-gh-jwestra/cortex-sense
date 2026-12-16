@@ -88,7 +88,8 @@ tables:
         data_type: FLOAT
         access_modifier: public_access
     metrics:
-      - name: TOTAL_GROSS_REVENUE
+      - name: DIGITAL_GROSS_REVENUE
+        description: Digital game gross revenue (games, DLC and in-game purchases) from DIGITAL_TRANSACTIONS. One of the three revenue streams; not total company revenue.
         expr: SUM(digital_transactions.gross_revenue_amt)
         access_modifier: public_access
       - name: TOTAL_NET_DEVELOPER_REVENUE
@@ -354,6 +355,94 @@ tables:
       - name: TOTAL_MONTHLY_INCOME
         description: Total gross digital game revenue from MONTHLY_REVENUE.
         expr: SUM(monthly_revenue.monthly_income_amt)
+  - name: GAME_REVENUE
+    description: 'Lifetime digital gross revenue: one row per TITLE_ID. Totals match DIGITAL_TRANSACTIONS gross revenue exactly; never add the two together. Excludes hardware and subscriptions.'
+    base_table:
+      database: CORTEX_SENSE_DEMO
+      schema: GAME_SALES
+      table: GAME_REVENUE
+    primary_key:
+      columns:
+        - TITLE_ID
+    dimensions:
+      - name: TITLE_ID
+        expr: TITLE_ID
+        data_type: NUMBER(38,0)
+    facts:
+      - name: LIFETIME_INCOME_AMT
+        description: Lifetime gross digital revenue for the title.
+        expr: INCOME
+        data_type: FLOAT
+    metrics:
+      - name: TOTAL_LIFETIME_INCOME
+        description: Total lifetime gross digital game revenue from GAME_REVENUE.
+        expr: SUM(game_revenue.lifetime_income_amt)
+  - name: MONETIZATION_TYPES
+    description: 'Monetization models a title can use (for example premium, DLC, microtransactions, loot boxes, battle pass, subscription).'
+    base_table:
+      database: CORTEX_SENSE_DEMO
+      schema: GAME_SALES
+      table: MONETIZATION_TYPES
+    primary_key:
+      columns:
+        - MONETIZATION_ID
+    dimensions:
+      - name: MONETIZATION_ID
+        expr: MONETIZATION_ID
+        data_type: NUMBER(38,0)
+      - name: MONETIZATION_NAME
+        expr: MONETIZATION_NAME
+        data_type: VARCHAR
+  - name: GAME_MONETIZATION
+    description: 'Monetization models tagged on each title: one row per TITLE_ID and MONETIZATION_ID. A title can have several models, so revenue joined through this table counts a title once per model and overlaps across models.'
+    base_table:
+      database: CORTEX_SENSE_DEMO
+      schema: GAME_SALES
+      table: GAME_MONETIZATION
+    primary_key:
+      columns:
+        - TITLE_ID
+        - MONETIZATION_ID
+    dimensions:
+      - name: TITLE_ID
+        expr: TITLE_ID
+        data_type: NUMBER(38,0)
+      - name: MONETIZATION_ID
+        expr: MONETIZATION_ID
+        data_type: NUMBER(38,0)
+  - name: PLATFORM_EXCLUSIVITY
+    description: 'Platform exclusivity per title and platform: one row per TITLE_ID and PLATFORM_ID. A title can have more than one row. Its INCOME column is deliberately not exposed; use GAME_REVENUE for revenue.'
+    base_table:
+      database: CORTEX_SENSE_DEMO
+      schema: GAME_SALES
+      table: VW_PLATFORM_EXCLUSIVITY
+    primary_key:
+      columns:
+        - TITLE_ID
+        - PLATFORM_ID
+    dimensions:
+      - name: TITLE_ID
+        expr: TITLE_ID
+        data_type: NUMBER(38,0)
+      - name: PLATFORM_ID
+        expr: PLATFORM_ID
+        data_type: NUMBER(38,0)
+      - name: EXCLUSIVE_PLATFORM_NAME
+        expr: PLATFORM_NAME
+        data_type: VARCHAR
+      - name: EXCLUSIVITY_TYPE
+        expr: EXCLUSIVITY_TYPE
+        data_type: VARCHAR
+      - name: IS_CURRENTLY_EXCLUSIVE
+        description: TRUE when the exclusivity deal is active today.
+        expr: IS_CURRENTLY_EXCLUSIVE
+        data_type: BOOLEAN
+      - name: EXCLUSIVE_START
+        expr: EXCLUSIVE_START
+        data_type: DATE
+      - name: EXCLUSIVE_END
+        expr: EXCLUSIVE_END
+        data_type: DATE
 relationships:
   - name: PRODUCT_TITLE
     left_table: DIGITAL_PRODUCTS
@@ -434,6 +523,39 @@ relationships:
     relationship_columns:
       - left_column: TITLE_ID
         right_column: TITLE_ID
+  - name: REVENUE_TITLE
+    left_table: GAME_REVENUE
+    right_table: TITLES
+    relationship_columns:
+      - left_column: TITLE_ID
+        right_column: TITLE_ID
+  - name: GM_TITLE
+    left_table: GAME_MONETIZATION
+    right_table: TITLES
+    relationship_columns:
+      - left_column: TITLE_ID
+        right_column: TITLE_ID
+  - name: GM_MONETIZATION
+    left_table: GAME_MONETIZATION
+    right_table: MONETIZATION_TYPES
+    relationship_columns:
+      - left_column: MONETIZATION_ID
+        right_column: MONETIZATION_ID
+  - name: EXCL_TITLE
+    left_table: PLATFORM_EXCLUSIVITY
+    right_table: TITLES
+    relationship_columns:
+      - left_column: TITLE_ID
+        right_column: TITLE_ID
+metrics:
+  - name: TOTAL_GROSS_REVENUE
+    synonyms:
+      - total company revenue
+      - total company gross revenue
+      - company revenue
+    description: Total company gross revenue = hardware gross + subscription gross + digital gross, each stream summed separately before adding (documentation/how-revenue-is-calculated.md).
+    expr: hardware_sales.hardware_gross_revenue + subscription_charges.subscription_gross_revenue + digital_transactions.digital_gross_revenue
+    access_modifier: public_access
 verified_queries:
   - name: What is digital revenue by title?
     question: What is digital revenue by title?
@@ -461,7 +583,7 @@ verified_queries:
     sql: SELECT CASE WHEN DATEDIFF(MONTH, DATE_TRUNC('MONTH', t.release_date_parsed), m.revenue_month) = 0 THEN 'Launch month' WHEN DATEDIFF(MONTH, DATE_TRUNC('MONTH', t.release_date_parsed), m.revenue_month) BETWEEN 1 AND 5 THEN 'Early life (months 1-5)' ELSE 'Tail (month 6+)' END AS lifecycle_phase, SUM(m.monthly_income_amt) AS revenue, COUNT(DISTINCT m.title_id) AS titles FROM monthly_revenue AS m JOIN titles AS t ON t.title_id = m.title_id GROUP BY 1 ORDER BY MIN(DATEDIFF(MONTH, DATE_TRUNC('MONTH', t.release_date_parsed), m.revenue_month))
     verified_at: 1792720150
 module_custom_instructions:
-  sql_generation: 'Digital revenue: get the title of a digital transaction through its product (DIGITAL_TRANSACTIONS -> DIGITAL_PRODUCTS -> TITLES via PRODUCT_TITLE). There is no direct transaction-to-title relationship. DIGITAL_TRANSACTIONS.TITLE_ID is NULL for about 10% of revenue, while DIGITAL_PRODUCTS.TITLE_ID is always populated and agrees wherever both exist. TITLE_CODE_XREF has one row per title and platform and only contains PlayStation codes: never join it to revenue on TITLE_ID alone; join on both title and platform (via SALES_PLATFORMS.PLATFORM_CODE). Revenue by title code covers only PlayStation sales and must not be used as total revenue. When combining digital, hardware and subscription revenue per customer, aggregate each fact table separately before joining to CUSTOMERS. MONTHLY_REVENUE is the same digital game revenue as DIGITAL_TRANSACTIONS (it totals the same). Use it for monthly trends and lifecycle phases, but never add it to DIGITAL_TRANSACTIONS revenue or include both in total company revenue. Its REVENUE_SOURCE is the monetization type, not a lifecycle phase; derive launch, early-life and tail phases from months since TITLES.RELEASE_DATE_PARSED (0 = launch month, 1-5 = early life, 6+ = tail). Total company revenue is hardware + subscription + digital gross revenue, each summed separately.'
+  sql_generation: 'Digital revenue: get the title of a digital transaction through its product (DIGITAL_TRANSACTIONS -> DIGITAL_PRODUCTS -> TITLES via PRODUCT_TITLE). There is no direct transaction-to-title relationship. DIGITAL_TRANSACTIONS.TITLE_ID is NULL for about 10% of revenue, while DIGITAL_PRODUCTS.TITLE_ID is always populated and agrees wherever both exist. TITLE_CODE_XREF has one row per title and platform and only contains PlayStation codes: never join it to revenue on TITLE_ID alone; join on both title and platform (via SALES_PLATFORMS.PLATFORM_CODE). Revenue by title code covers only PlayStation sales and must not be used as total revenue. When combining digital, hardware and subscription revenue per customer, aggregate each fact table separately before joining to CUSTOMERS. MONTHLY_REVENUE is the same digital game revenue as DIGITAL_TRANSACTIONS (it totals the same). Use it for monthly trends and lifecycle phases, but never add it to DIGITAL_TRANSACTIONS revenue or include both in total company revenue. Its REVENUE_SOURCE is the monetization type, not a lifecycle phase; derive launch, early-life and tail phases from months since TITLES.RELEASE_DATE_PARSED (0 = launch month, 1-5 = early life, 6+ = tail). Total company revenue is hardware + subscription + digital gross revenue, each summed separately (metric TOTAL_GROSS_REVENUE; DIGITAL_GROSS_REVENUE is the digital stream only and is never total revenue). Lifetime revenue per title is GAME_REVENUE (one row per title; it totals the same as DIGITAL_TRANSACTIONS gross revenue, so never add the two). Revenue by monetization model: join TITLES to GAME_MONETIZATION and MONETIZATION_TYPES and sum GAME_REVENUE per MONETIZATION_NAME. A title can have several models, so its full revenue counts under each one: model totals overlap, must not be summed or shown as shares of total revenue, and the answer must say so. PLATFORM_EXCLUSIVITY can have more than one row per title; select exclusive titles with a distinct TITLE_ID semi-join (IS_CURRENTLY_EXCLUSIVE = TRUE) so each title revenue is counted once, and take revenue only from GAME_REVENUE. Monetization risk means revenue concentration in exclusive titles: for each monetization model, exclusive share = revenue of currently exclusive titles that use the model divided by revenue of all titles that use the model (both from GAME_REVENUE, each title counted once per model). A model is at HIGH monetization risk when its exclusive share is 60% or more; below 60% it is not high risk. Report each model with its exclusive share, exclusive revenue, total revenue and title count, and name the models at or above 60%.'
 
 $$, FALSE, FALSE);
 

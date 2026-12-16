@@ -6,7 +6,7 @@ Everything the demo creates lives in one database, `CORTEX_SENSE_DEMO`. `install
 |---|---|---|
 | `GAME_CATALOG` | Game attributes: 90 games with developer, publisher and franchise, plus genres, mechanics, modes, engines, platforms, monetization models, age ratings, awards, accessibility, narrative structures, studio acquisitions, game similarity and genre whitespace. 29 base tables, 2 dynamic tables, 7 views, 1 UDF, 3 procedures. | `02-load-data` |
 | `GAME_SALES` | Commerce: 90 sales titles, digital products and transactions, hardware sales, subscriptions, customer accounts, and lifetime, monthly and quarterly revenue. Also the semantic view `SV_GAME_SALES` and the `GAME_SALES_DASHBOARD` Streamlit app. 14 base tables, 2 dynamic tables, 3 views. | `02`, `03`, `04` |
-| `CONTEXTS` | The Cortex Sense context `GAME_ANALYTICS_CTX_V2` and the `KNOWLEDGE_BASE` stage (strategy memo, EU brief). | `01`, `06`, `07`, `08` |
+| `CONTEXTS` | The Cortex Sense context `GAME_ANALYTICS_CTX` and the `KNOWLEDGE_BASE` stage (strategy memo, EU brief). | `01`, `06`, `07`, `08` |
 | `AGENTS` | `GAME_AGENT_FINANCE`, `GAME_AGENT_ANALYST`, `GAME_AGENT_SENSE`. | `09` |
 | `EVALS` | The eval source table and dataset, the `EVAL_CONFIG` stage, and `DEMO_AGENT_RESULTS` (refreshed by `scripts/build_web_data.py`). | `10`, `12`, step 13 |
 | `PUBLIC` | `DATA_STAGE` and `PARQUET_FF` for the data load, `STREAMLIT_STAGE` for the dashboard source. | `01` |
@@ -75,7 +75,7 @@ The traps an agent without context falls into:
 - **Dropping unmapped titles.** Two titles (about $230K of $19.2M, 1.2%) have no catalog mapping. An inner join loses them; report them as `'Unmapped'` so totals still match `GAME_REVENUE`.
 - **One-to-many attributes.** A game has about three fully matched genres (`MATCH_STATUS = 'FULL'`; `PARTIAL` and `NONE` rows aren't membership), so genre revenue totals overlap and must not be summed or read as shares. Monetization models and awards behave the same way.
 
-These rules are recorded as Cortex Sense feedback rules (`scripts/record_feedback.py`), which is why only the Sense agent applies them consistently. More worked join paths can be found here: [how-sense-handles-cross-domain.md](how-sense-handles-cross-domain.md).
+These rules are recorded as Cortex Sense feedback records of the procedural, retrieval-steer and annotation types (`scripts/record_feedback.py`), which is why only the Sense agent applies them consistently. More worked join paths can be found here: [how-sense-handles-cross-domain.md](how-sense-handles-cross-domain.md).
 
 ### TITLE_CODE_XREF inside GAME_SALES
 

@@ -1,4 +1,4 @@
-business_domain: GAME_ANALYTICS_CTX_V2
+business_domain: GAME_ANALYTICS_CTX
 status: active
 warehouse: COMPUTE_WH
 
@@ -58,8 +58,12 @@ sources:
       #   snow sql -c CORTEX_SENSE_DEMO_CONN --enable-templating NONE -f install/06-upload-knowledge-base.sql
       - type: file
         stage: CORTEX_SENSE_DEMO.CONTEXTS.KNOWLEDGE_BASE
-        file_pattern: ""
-        user_prompt: "gaming knowledge base — internal FY2027 portfolio strategy memo (franchise core/growth/harvest tiers, strategic priorities) and EU loot box regulatory brief (EU risk tiers HIGH/ELEVATED/WATCH/LOW for live-service monetization, required mitigations, and how to assess EU risk)"
+        file_pattern: "query_samples/"
+        user_prompt: "worked example SQL queries (query by example) showing how to join GAME_SALES revenue to GAME_CATALOG attributes: the distinct TITLE_CODE_XREF bridge from TITLE_ID to CATALOG_GAME_ID, revenue by developer and indie vs studio, one-to-many genre revenue with overlapping totals, multi-hop engine revenue, award wins reduced to game grain, and similarity pair tables joined twice with combined revenue"
+      - type: file
+        stage: CORTEX_SENSE_DEMO.CONTEXTS.KNOWLEDGE_BASE
+        file_pattern: "*.md"
+        user_prompt: "gaming knowledge base — internal FY2027 portfolio strategy memo (franchise core/growth/harvest tiers, strategic priorities), EU loot box regulatory brief (EU risk tiers HIGH/ELEVATED/WATCH/LOW for live-service monetization, required mitigations, and how to assess EU risk), and the revenue guide (revenue_guide.md: the three revenue streams, total company revenue, digital game revenue by title, franchise, developer, engine, genre and monetization model, the distinct TITLE_CODE_XREF bridge, genre match status and roll-up, monthly, quarterly and exclusivity revenue, and overlapping totals)"
 
 # All business rules stored as feedback records via record-feedback.
 # See list-feedback for the active definitions, retrieval steers, and procedural rules.

@@ -4,6 +4,7 @@ create or replace dynamic table CORTEX_SENSE_DEMO.GAME_CATALOG.GENRE_WHITESPACE_
 	GAME_COUNT,
 	MARKET_STATUS
 ) target_lag = '1 hour' refresh_mode = AUTO initialize = ON_CREATE warehouse = COMPUTE_WH
+ comment = 'Genre-combination supply analysis. One row per pair of leaf genres (GENRE_A < GENRE_B, genres from GENRE_RULES with no child genres); pairs that GENRE_RULES.DISJOINT_WITH marks as incompatible are excluded. GAME_COUNT = number of games with a FULL match (GAME_GENRE_CLASSIFICATION.MATCH_STATUS = FULL) for both genres of the pair. MARKET_STATUS: WHITESPACE = 0 games, UNDERSERVED = 1-2 games, SERVED = 3 or more. Rows are genre pairs, not single genres. Measures game supply only, not market demand or growth.'
  as
 WITH leaf_genres AS (
     SELECT r.GENRE FROM CORTEX_SENSE_DEMO.GAME_CATALOG.GENRE_RULES r

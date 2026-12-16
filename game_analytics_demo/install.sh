@@ -23,6 +23,9 @@ cd "$ROOT"
 CONN="${SNOWFLAKE_CONNECTION_NAME:-CORTEX_SENSE_DEMO_CONN}"
 STATE="$ROOT/.install_state"
 POLL_SECONDS=300
+# Project Python: the UI's venv (app/web/requirements.txt includes pyyaml, which steps 00 and 13 need).
+VENV="$ROOT/app/web/.venv"
+PY="$VENV/bin/python"
 
 STEPS=(00 01 02 03 04 06 07 08 09 10 11 12 13 14)
 title() {  # bash 3.2 (macOS default) has no associative arrays
@@ -78,11 +81,18 @@ print(rows[0].get(sys.argv[1], "") if rows else "")' "$1"
 
 step_file() { ls install/"$1"-*.sql 2>/dev/null | head -1; }
 
+# Create the venv on first use, so steps 00 and 13 work on a fresh machine before step 14.
+ensure_venv() {
+  [[ -x "$PY" ]] && return 0
+  echo "  creating $VENV from app/web/requirements.txt"
+  python3 -m venv "$VENV" && "$PY" -m pip install -q -r "$ROOT/app/web/requirements.txt"
+}
+
 run_step() {
   local s="$1" out
   echo; echo "==> $s $(title "$s")"
   case "$s" in
-    00) python3 scripts/generate_install_sql.py ;;
+    00) ensure_venv && "$PY" scripts/generate_install_sql.py ;;
     10)
       # A dataset can't be overwritten. On a re-run, keep the existing one and still upload configs.
       if ! out="$(sql_file "$(step_file 10)" 2>&1)"; then
@@ -124,11 +134,11 @@ run_step() {
           sleep 60
         done
       done ;;
-    13) python3 scripts/build_web_data.py ;;
+    13) ensure_venv && "$PY" scripts/build_web_data.py ;;
     14)
       (cd app/web
        [[ -d node_modules ]] || npm install
-       [[ -x .venv/bin/python ]] || { python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt; }
+       ensure_venv
        npm run build
        SNOWFLAKE_CONNECTION_NAME="$CONN" nohup .venv/bin/python api_server.py > api_server.log 2>&1 &
        nohup npx next start -p 3000 > next.log 2>&1 &)

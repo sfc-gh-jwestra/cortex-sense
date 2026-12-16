@@ -47,7 +47,7 @@ game_analytics_demo/
 | Data | `CORTEX_SENSE_DEMO.GAME_CATALOG`, `CORTEX_SENSE_DEMO.GAME_SALES` | [`sql/`](sql/) (DDL), [`data/`](data/) (parquet) |
 | Semantic view | `CORTEX_SENSE_DEMO.GAME_SALES.SV_GAME_SALES` | [`semantic_views/SV_GAME_SALES.yaml`](semantic_views/SV_GAME_SALES.yaml) |
 | Dashboard | `CORTEX_SENSE_DEMO.GAME_SALES.GAME_SALES_DASHBOARD` | [`streamlits/`](streamlits/) |
-| Context | `CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX_V2` | [`context/scope.yaml`](context/scope.yaml), rules in [`scripts/record_feedback.py`](scripts/record_feedback.py) |
+| Context | `CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX` | [`context/scope.yaml`](context/scope.yaml), rules in [`scripts/record_feedback.py`](scripts/record_feedback.py) |
 | Knowledge base | `@CORTEX_SENSE_DEMO.CONTEXTS.KNOWLEDGE_BASE` | [`stage_files/`](stage_files/) |
 | Agents | `CORTEX_SENSE_DEMO.AGENTS.GAME_AGENT_FINANCE`, `GAME_AGENT_ANALYST`, `GAME_AGENT_SENSE` | [`agents/`](agents/) |
 | Evals | `CORTEX_SENSE_DEMO.EVALS` (dataset, `EVAL_CONFIG` stage, `DEMO_AGENT_RESULTS`) | [`evaluations/demo/`](evaluations/demo/) |
@@ -55,7 +55,7 @@ game_analytics_demo/
 
 ## Prerequisites
 
-**Tools on your machine:** the [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index) (`snow`), Python 3.11 with `pyyaml`, Node.js 18 or later, and Cortex Code (CoCo) if you want the one-prompt install.
+**Tools on your machine:** the [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index) (`snow`), Python 3.11, Node.js 18 or later, and Cortex Code (CoCo) if you want the one-prompt install. The Python scripts run in a virtual environment, `app/web/.venv`, built from `app/web/requirements.txt` (which includes `pyyaml`). `install.sh` creates it the first time a step needs it; to create it yourself, run `python3 -m venv app/web/.venv && app/web/.venv/bin/pip install -r app/web/requirements.txt`.
 
 **Snowflake account:** Cortex Agents, Cortex Sense and AI evaluations must be available in your account and region.
 
@@ -111,19 +111,19 @@ snow sql -c CORTEX_SENSE_DEMO_CONN --enable-templating NONE -f install/<file>.sq
 
 | Step | File | What it does |
 |---|---|---|
-| 00 | `python3 scripts/generate_install_sql.py` | Writes the generated files below from their sources. |
+| 00 | `app/web/.venv/bin/python scripts/generate_install_sql.py` | Writes the generated files below from their sources. |
 | 01 | `01-setup-db.sql` | Creates the `CORTEX_SENSE_DEMO` database; the `GAME_CATALOG`, `GAME_SALES`, `CONTEXTS`, `AGENTS` and `EVALS` schemas; the data, dashboard, knowledge-base and eval-config stages; and the parquet file format. Safe to re-run. |
 | 02 | `02-load-data.sql` (generated) | Loads the data, in this order: uploads `data/<SCHEMA>/*.parquet` to the data stage, creates every base table from `sql/<SCHEMA>/tables/`, runs a `COPY INTO` for each table, and finally creates the functions, procedures, views and dynamic tables in dependency order. Table DDL is `CREATE OR REPLACE`. |
 | 03 | `03-deploy-semantic-view.sql` (generated) | Creates `SV_GAME_SALES` from `semantic_views/SV_GAME_SALES.yaml` with `SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML`. |
 | 04 | `04-deploy-streamlit.sql` | Uploads `streamlits/` and creates the `GAME_SALES_DASHBOARD` app on the container runtime. |
-| 06 | `06-upload-knowledge-base.sql` | Uploads the strategy memo and EU brief from `stage_files/` to the knowledge-base stage. |
+| 06 | `06-upload-knowledge-base.sql` | Uploads the strategy memo and EU brief from `stage_files/`, and the five query-by-example SQL samples (markdown) from `stage_files/query_samples/`, to the knowledge-base stage. |
 | 07 | `07-create-context.sql` (generated) | Registers the Cortex Sense context, writes its scope from `context/scope.yaml`, and queues a build. |
 | 08 | `08-record-feedback.sql` (generated) | Records the business rules from `scripts/record_feedback.py`. They apply as soon as they're recorded. |
 | 09 | `09-deploy-agents.sql` (generated) | Creates the three agents from `agents/*.yaml`. |
 | 10 | `10-load-eval-dataset.sql` (generated) | Loads the questions and ground truth from `evaluations/demo/demo_questions.yaml` into an eval dataset, and uploads the three eval configs. |
 | 11 | `11-check-context-build.sql` | Reports whether the context build has finished (`CONTEXT_READY`). |
 | 12 | `12-run-evals.sql` | Starts one eval run per agent. It's templated with a run-name suffix: `snow sql -c CORTEX_SENSE_DEMO_CONN --enable-templating STANDARD -D run_suffix=run1 -f install/12-run-evals.sql` |
-| 13 | `python3 scripts/build_web_data.py --runs finance=finance_run1,analyst=analyst_run1,sense=sense_run1` | Reads each run's answers, scores and traces, refreshes `EVALS.DEMO_AGENT_RESULTS`, and writes `app/web/lib/demo_data.json` for the UI. |
+| 13 | `app/web/.venv/bin/python scripts/build_web_data.py --runs finance=finance_run1,analyst=analyst_run1,sense=sense_run1` | Reads each run's answers, scores and traces, refreshes `EVALS.DEMO_AGENT_RESULTS`, and writes `app/web/lib/demo_data.json` for the UI. |
 | 14 | See [Demo UI](#demo-ui) | Installs the UI dependencies and starts the app. |
 
 **The context build takes a while.** Step 07 queues the Cortex Sense build, which runs in the background and often takes a few hours. Until it finishes, the Sense agent can't retrieve its table documents or the knowledge-base files. So wait for step 11 to report `CONTEXT_READY = TRUE` before running the evals in step 12. Steps 08 to 10 don't depend on the build, so you can run them while it's in progress.
@@ -177,7 +177,7 @@ Easy button: to re-run evals simply ask CoCo to run batch evals on all three age
 bash install.sh --from 12
 ```
 
-- **A new feedback rule** takes effect as soon as it's recorded; no rebuild is needed. Add it to `RECORDS` in `scripts/record_feedback.py`, record just that rule with `python3 scripts/record_feedback.py --only "<first concept>"`, and re-run the evals.
+- **A new feedback rule** (use `$context-builder` or the script; type must be `procedural`, `retrieval_steer` or `annotation`) takes effect as soon as it's recorded; no rebuild is needed. Add it to `RECORDS` in `scripts/record_feedback.py`, record just that rule with `python3 scripts/record_feedback.py --only "<first concept>"`, and re-run the evals.
 - **A scope change** (`context/scope.yaml`), new tables or new knowledge-base files need a rebuild. Run steps 00, 06 (if documents changed) and 07, then wait for step 11.
 - **Changed questions or ground truth** need a new dataset, because a dataset can't be overwritten. Bump the `dataset_name` suffix in all three `evaluations/demo/*_demo_eval.yaml` files, then run steps 00 and 10.
 
@@ -226,23 +226,23 @@ GAME_AGENT_ANALYST (capable analyst, no Cortex Sense)
 
 ```
 GAME_AGENT_SENSE (declared cortex_sense tool)
-  └── game_analytics_context → CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX_V2
-        ├── feedback rules        business definitions and procedures (served as corrections)
+  └── game_analytics_context → CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX
+        ├── feedback rules        procedures, retrieval steers, annotations (served as corrections)
         ├── catalog_objects       table documents for GAME_CATALOG and GAME_SALES
         ├── query_history         query patterns from account query history
         ├── streamlit_apps        GAME_SALES_DASHBOARD
         ├── semantic_views        SV_GAME_SALES (revenue model + verified queries)
-        └── stage_files           FY2027 portfolio strategy memo, EU loot box regulatory brief
+        └── stage_files           FY2027 portfolio strategy memo, EU loot box regulatory brief, query_samples/ (query-by-example SQL)
 ```
 
-- **GAME_AGENT_SENSE** ([spec](agents/GAME_AGENT_SENSE.yaml)) declares two tools: `game_analytics_context` (`type: cortex_sense`, bound in `tool_resources` to `CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX_V2` and running SQL on `COMPUTE_WH`) and `data_to_chart`. No experimental flags are needed; declaring the cortex_sense tool also creates `system_execute_sql`. Its orchestration instructions tell it to call `game_analytics_context` before writing any SQL, to read the corrections first, and to use fully qualified `CORTEX_SENSE_DEMO` names. Business definitions don't go in the spec; they go in feedback rules or the semantic view.
+- **GAME_AGENT_SENSE** ([spec](agents/GAME_AGENT_SENSE.yaml)) declares two tools: `game_analytics_context` (`type: cortex_sense`, bound in `tool_resources` to `CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX` and running SQL on `COMPUTE_WH`) and `data_to_chart`. No experimental flags are needed; declaring the cortex_sense tool also creates `system_execute_sql`. Its orchestration instructions tell it to call `game_analytics_context` before writing any SQL, to read the corrections first, and to use fully qualified `CORTEX_SENSE_DEMO` names. Business definitions don't go in the spec; they go in feedback rules or the semantic view.
 
 
 ## The Cortex Sense context
 
 The project's Cortex Sense [scope.yaml](context/scope.yaml) references numerous data sources to build its context and help it learn the business.
 
-- **Feedback rules.** `RECORDS` in [`scripts/record_feedback.py`](scripts/record_feedback.py) is the source of truth for the business rules: definitions, procedures and retrieval steers. They're served to the agent as corrections at query time.
+- **Feedback rules.** `RECORDS` in [`scripts/record_feedback.py`](scripts/record_feedback.py) is the source of truth for the operating rules. Each rule is one of the three feedback types the `context-builder` skill accepts: `procedural` (always applies), `retrieval_steer` (use this table for questions like this) or `annotation` (a durable caveat about the data). They're served to the agent as corrections at query time. Business definitions and relationships (for example what a breakout hit is, or how sales titles map to catalog games) are governed meaning; in a new project author those in a Business Ontology with `$context-builder` rather than as feedback.
 - **Semantic view as context.** `SV_GAME_SALES` is a scope source, so its definitions, custom instructions and verified queries are documents the Sense agent reads. For the finance and analyst agents, it's their Cortex Analyst tool.
 - **Query history.** The `query_history` source mines the account's existing query history for join patterns.
-- **Knowledge base.** The strategy memo and EU brief in `stage_files/` are indexed through the `stage_files` source.
+- **Knowledge base.** The strategy memo and EU brief in `stage_files/` are indexed through the `stage_files` source. The SQL files in `stage_files/query_samples/` are indexed by their own rule as query-by-example samples of the cross-schema joins.
