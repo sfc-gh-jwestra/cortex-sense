@@ -6,12 +6,12 @@ In Lab 1 you built the PawPrime tables, and the `SV_PET_STORE` semantic view. In
 
 You will:
 
-1. Create a `pawprime-sales` domain with the `/cortex-sense` skill
-2. Build the index
+1. Create the `pawprime-sales` context with the `$context-builder` skill
+2. Approve the scope, then start the build
 3. Ask a baseline question
 4. Ask more questions in CoCo using the context
 
-In Lab 3 you'll measure these answers with an eval and fix what's wrong with feedback rules.
+In Lab 3 you'll measure these answers with an eval and fix what's wrong with a feedback rule.
 
 Everything, including the context itself, is stored in `CORTEX_SENSE_DEMO.WORKSHOP`, so the Lab 1 teardown removes it all.
 
@@ -23,15 +23,15 @@ Everything, including the context itself, is stored in `CORTEX_SENSE_DEMO.WORKSH
 
 All prompts below are typed into the CoCo chat panel.
 
-## Step 1: Create the `pawprime-sales` domain
+## Step 1: Create the `pawprime-sales` context
 
-Give the skill everything it needs in one prompt: the domain name, where to store the context, the semantic view, and sample questions.
+Give the skill everything it needs in one prompt: the context name, where to store the context, the semantic view, and sample questions. This workshop uses a Sense-only context (no Business Ontology Domain); when the skill asks about a managing Domain, choose to continue without one.
 
 **Copy-this-Prompt:**
 
-> /cortex-sense set up a cortex sense context for the domain pawprime-sales. Store the context in the CORTEX_SENSE_DEMO.WORKSHOP schema. Scope it to the tables in CORTEX_SENSE_DEMO.WORKSHOP and use the semantic view CORTEX_SENSE_DEMO.WORKSHOP.SV_PET_STORE. Look in query history for the same patterns as the schema. Example questions are: What were net sales last month? Which product categories have the highest gross margin? What is the average order value by channel? Do Autoship customers spend more than one-time buyers? Which customers haven't ordered in the last 180 days?
+> $context-builder set up a cortex sense context named pawprime-sales. Store the context in the CORTEX_SENSE_DEMO.WORKSHOP schema. Scope it to the tables in CORTEX_SENSE_DEMO.WORKSHOP and use the semantic view CORTEX_SENSE_DEMO.WORKSHOP.SV_PET_STORE. Look in query history for the same patterns as the schema. Example questions are: What were net sales last month? Which product categories have the highest gross margin? What is the average order value by channel? Do Autoship customers spend more than one-time buyers? Which customers haven't ordered in the last 180 days?
 
-CoCo runs a discovery scan (catalog search, existing contexts, warehouse and role, and a background query-history scan), then shows a proposed scope card. Expect something like:
+CoCo runs a discovery scan (catalog search, existing contexts, warehouse and role, and a background query-history scan), then shows a proposed scope together with a proposed description and the build warehouse and role. Nothing is saved yet. Expect something like (exact layout may vary by skill version):
 
 ```
 ─── PAWPRIME_SALES · scope ─────────────────────────  proposed
@@ -45,45 +45,42 @@ CoCo runs a discovery scan (catalog search, existing contexts, warehouse and rol
   EXCLUDE — kept out of every answer
     ...
 
-  build · include <pattern> · exclude <pattern> · deeper · refresh
+  Next: reply with changes, or "done" to approve the scope,
+  notifications and description and save.
 ```
 
-Review the scope before building:
+Review the scope before approving:
 
-- **If CoCo asks for the domain**, reply `domain = pawprime-sales`.
+- **If CoCo asks about a managing Domain**, choose to continue without one (Domain-less).
+- **If CoCo asks where to keep the context**, answer `CORTEX_SENSE_DEMO.WORKSHOP`.
 - **If it pulls in unrelated objects** (for example the game demo schemas), remove them:
   > exclude CORTEX_SENSE_DEMO.GAME_SALES.*
 
   > exclude CORTEX_SENSE_DEMO.GAME_CATALOG.*
-- **If the query-history scan is still running**, type `refresh` to update the card.
+- **If the query-history scan is still running**, ask CoCo to refresh the proposal.
 - The scan works at the account level, so it may also suggest other sources. Accept or decline each one.
 
-## Step 2: Build the index
+## Step 2: Approve the scope, then start the build
 
 When the scope looks right:
 
 **Copy-this-Prompt:**
 
-> build
+> done
+
+`done` approves the scope, the notification settings and the description shown with it, and saves the scope. It does not start the build. CoCo then asks separately before starting the build on your warehouse; confirm it.
 
 The build is a background job that turns the scope into the knowledge CoCo uses to answer questions. It runs on your warehouse and can take minutes to hours depending on the scope. This scope is small, so it should be on the shorter end. You don't have to wait in the chat.
 
-You will be prompted to accept the domain description, something like this. Type "Yes" to build.
-
-
-The scope and notification settings are approved. Before I save and start the build, please confirm the description for **PAWPRIME_SALES**:
+The description you approve with `done` looks something like this:
 
 > Sales analytics for PawPrime, an online pet-products retailer: customers, products, orders and order line items. Covers net sales, gross margin by product category, average order value by channel, Autoship vs one-time buyer spend, and customer recency/lapsed customers. Revenue comes from ORDER_ITEM.LINE_TOTAL and excludes cancelled orders.
 
 Agents read this to decide whether to use this context for a question, so it's worth getting right.
 
-Type **yes** to accept it, write your own, or type **skip** to save without one.
+### Building
 
-
-### Building....
-
-You will see the build is now queued.
-
+After you confirm the build, you will see it is queued. Expect something like:
 
 Saved. The build is now queued — it can take minutes or hours to complete depending on the scope.
 
@@ -102,15 +99,15 @@ Email delivery requires each user above to have a configured, verified email.
 You don't need to wait. While it runs you can:
   • add more scope — just type here
   • reply here to add facts the build should know
-    ("net sales excludes cancelled orders", "gross margin = LINE_TOTAL − cost")
+    (operating rules such as "always exclude cancelled orders"; business definitions are authored in a Business Ontology)
   • turn your 5 example questions into an eval set — say "generate eval"
   • share this as an agent — ask me "set up an agent for PAWPRIME_SALES"
 
 When the build finishes, ask against it by name:
-  $cortex-sense query PAWPRIME_SALES about <your question>
+  $context-builder query PAWPRIME_SALES about <your question>
 
 If CoCo restarts or you open a new session, type:
-  $cortex-sense resume PAWPRIME_SALES
+  $context-builder resume PAWPRIME_SALES
 
 
 
