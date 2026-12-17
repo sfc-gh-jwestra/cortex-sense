@@ -1,5 +1,6 @@
 """
-Deterministic checks of agent SQL against the Cortex Sense feedback rules (scripts/record_feedback.py).
+Deterministic checks of agent SQL against the revenue methods in stage_files/revenue_guide.md and the
+Cortex Sense feedback rules (scripts/record_feedback.py).
 
 Each check looks for a known wrong pattern (fail) or the rule's correct pattern (pass) and
 returns nothing when the SQL doesn't touch that rule. Used by build_web_data.py (recorded eval

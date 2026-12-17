@@ -16,7 +16,7 @@ finishes) is skipped and its answers show as not recorded.
 
 Reads need SNOWFLAKE.CORTEX_USER, so every statement runs under ACCOUNTADMIN.
 Re-run after re-running the demo evals:
-  python3 scripts/build_web_data.py --runs finance=finance_run2,analyst=analyst_run2,sense=sense_run2
+  python3 scripts/build_web_data.py --runs analyst=analyst_run2,sense=sense_run2
 Without --runs, the run names come from .install_state (written by install.sh), then the defaults below.
 """
 import importlib.util
@@ -45,10 +45,8 @@ PREVIEW_ROWS = 5
 # Ordered agent registry; mirrored in app/web/lib/questions.ts and app/web/api_server.py.
 # "run" is the default eval run name; --runs or .install_state override it.
 AGENTS = [
-    {"key": "finance", "agent": "GAME_AGENT_FINANCE", "run": "finance_v4",
-     "label": "Without Cortex Sense", "sublabel": "GAME_AGENT_FINANCE: Cortex Analyst over SV_GAME_SALES"},
     {"key": "analyst", "agent": "GAME_AGENT_ANALYST", "run": "analyst_v4",
-     "label": "Capable analyst", "sublabel": "GAME_AGENT_ANALYST: Cortex Analyst + catalog search + own SQL"},
+     "label": "Capable analyst (without Cortex Sense)", "sublabel": "GAME_AGENT_ANALYST: Cortex Analyst + catalog search + own SQL"},
     {"key": "sense", "agent": "GAME_AGENT_SENSE", "run": "sense_v5",
      "label": "With Cortex Sense", "sublabel": "GAME_AGENT_SENSE: GAME_ANALYTICS_CTX"},
 ]

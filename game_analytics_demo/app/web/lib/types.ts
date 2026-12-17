@@ -1,4 +1,4 @@
-export type AgentKey = "finance" | "analyst" | "sense";
+export type AgentKey = "analyst" | "sense";
 
 export interface ResultPreview {
   columns?: string[];

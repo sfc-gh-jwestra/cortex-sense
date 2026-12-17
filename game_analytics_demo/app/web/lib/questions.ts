@@ -10,8 +10,7 @@ export const API_URL = "http://localhost:5001";
 
 // Ordered agent registry; mirrored in app/web/api_server.py and scripts/build_web_data.py.
 export const AGENTS: { key: AgentKey; label: string; sublabel: string; color: string }[] = [
-  { key: "finance", label: "Without Cortex Sense", sublabel: "GAME_AGENT_FINANCE: Cortex Analyst over SV_GAME_SALES", color: "var(--baseline)" },
-  { key: "analyst", label: "Capable analyst", sublabel: "GAME_AGENT_ANALYST: Cortex Analyst + catalog search + own SQL", color: "var(--analyst)" },
+  { key: "analyst", label: "Capable analyst (without Cortex Sense)", sublabel: "GAME_AGENT_ANALYST: Cortex Analyst + catalog search + own SQL", color: "var(--analyst)" },
   { key: "sense", label: "With Cortex Sense", sublabel: "GAME_AGENT_SENSE: GAME_ANALYTICS_CTX", color: "var(--sense)" },
 ];
 
@@ -19,7 +18,7 @@ export const PASS = 0.67;
 
 export const TIER_LABELS: Record<string, string> = {
   tie: "Tie (answerable from the SV_GAME_SALES semantic view)",
-  sense_only: "Long-tail (catalog tables, business rules and knowledge documents)",
+  sense_only: "Long-tail (catalog tables, business rules, revenue guide and query samples)",
 };
 
 export const TIER_SHORT: Record<string, string> = {

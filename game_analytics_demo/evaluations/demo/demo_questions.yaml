@@ -1,15 +1,15 @@
-# Demo question bank (CORTEX_SENSE_DEMO), run against three agents in CORTEX_SENSE_DEMO.AGENTS:
-# GAME_AGENT_FINANCE (semantic view only), GAME_AGENT_ANALYST (semantic view + own SQL, no Cortex Sense)
-# and GAME_AGENT_SENSE (Cortex Sense).
+# Demo question bank (CORTEX_SENSE_DEMO), run against two agents in CORTEX_SENSE_DEMO.AGENTS:
+# GAME_AGENT_ANALYST (semantic view + own SQL, no Cortex Sense) and GAME_AGENT_SENSE (Cortex Sense).
 #
 # 10 questions: 2 ties + 8 Sense-only, each Sense-only question on a different concept.
 # bucket:
-#   tie         - answerable from SV_GAME_SALES; every agent should answer correctly
+#   tie         - answerable from SV_GAME_SALES; both agents should answer correctly
 #   sense_only  - needs catalog tables, rules or documents outside SV_GAME_SALES. The analyst can reach the
 #                 tables but not the rules or documents; only Cortex Sense has all three.
 # concept: the long-tail concept the question demonstrates
 # knowledge_doc: stage file in @CORTEX_SENSE_DEMO.CONTEXTS.KNOWLEDGE_BASE the answer depends on (optional)
-# ground_truth / gt_sql: computed on CORTEX_SENSE_DEMO with SQL that follows scripts/record_feedback.py
+# ground_truth / gt_sql: computed on CORTEX_SENSE_DEMO with SQL that follows stage_files/revenue_guide.md
+#   and scripts/record_feedback.py
 #   (sales -> catalog only via SELECT DISTINCT TITLE_ID, CATALOG_GAME_ID FROM GAME_SALES.TITLE_CODE_XREF).
 #
 # Generate the dataset SQL: python3 scripts/generate_install_sql.py  (writes install/10-load-eval-dataset.sql).

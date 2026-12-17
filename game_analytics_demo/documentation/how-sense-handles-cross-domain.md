@@ -11,7 +11,7 @@ The demo deliberately gives that knowledge to one place only, Cortex Sense:
 - **No governed ontology connects them.** The demo builds no Business Ontology or other shared model that maps sales titles to catalog games. The only concepts that link the two domains are the ones Cortex Sense builds inside its own context from the sources below.
 - **Cortex Sense supplies the cross-domain knowledge.** The context `GAME_ANALYTICS_CTX` gets the joins and business rules from two kinds of source: knowledge-base documents on the `KNOWLEDGE_BASE` stage, which the build turns into concepts, and feedback records (procedural, retrieval-steer and annotation types). For governed business meaning such as formal definitions and entity relationships, the `context-builder` skill uses a Business Ontology instead. Only `GAME_AGENT_SENSE` uses the context.
 
-That is the comparison the demo is built to show. The finance agent stops at the semantic view. The analyst agent can see and query both schemas, but has to guess the joins and falls into the traps. The Sense agent answers cross-domain questions correctly because Cortex Sense, and nothing else, teaches it how.
+That is the comparison the demo is built to show. The analyst agent can see and query both schemas, but has to guess the joins and falls into the traps. The Sense agent answers cross-domain questions correctly because Cortex Sense, and nothing else, teaches it how.
 
 The rest of this page covers how Cortex Sense learns these joins and the patterns it learns.
 

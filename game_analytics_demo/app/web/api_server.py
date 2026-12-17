@@ -2,8 +2,8 @@
 Backend API server for the gaming Cortex Sense demo UI.
 Adapted from sfc-gh-tjia/cortex_sense Demo/web/api_server.py.
 
-Agents (CORTEX_SENSE_DEMO.AGENTS): GAME_AGENT_FINANCE (Cortex Analyst over SV_GAME_SALES),
-GAME_AGENT_ANALYST (plus catalog search and its own SQL) and GAME_AGENT_SENSE (Cortex Sense).
+Agents (CORTEX_SENSE_DEMO.AGENTS): GAME_AGENT_ANALYST (Cortex Analyst over SV_GAME_SALES, catalog
+search and its own SQL) and GAME_AGENT_SENSE (Cortex Sense).
 
 Run:  .venv/bin/python api_server.py   (port 5001; needs snowflake-connector-python >= 3.15)
 Then: npm run build && npx next start -p 3000
@@ -42,9 +42,14 @@ with open(os.path.join(REPO_DIR, "evaluations", "demo", "demo_questions.yaml")) 
 ALLOWED_FILES = {
     "strategy_memo": "stage_files/sony_portfolio_strategy_fy2027.md",
     "eu_brief": "stage_files/eu_regulatory_brief_loot_boxes.md",
+    "revenue_guide": "stage_files/revenue_guide.md",
     "scope": "context/scope.yaml",
-    "finance_sv": "semantic_views/SV_GAME_SALES.yaml",
-    "finance_agent": "agents/GAME_AGENT_FINANCE.yaml",
+    "sv": "semantic_views/SV_GAME_SALES.yaml",
+    "qs_developer": "stage_files/query_samples/01_revenue_by_developer_base_path.md",
+    "qs_genre": "stage_files/query_samples/02_revenue_by_toplevel_genre_one_to_many.md",
+    "qs_engine": "stage_files/query_samples/03_engine_revenue_multi_hop.md",
+    "qs_awards": "stage_files/query_samples/04_award_wins_by_awarding_body.md",
+    "qs_similar": "stage_files/query_samples/05_similar_pairs_combined_revenue.md",
     "analyst_agent": "agents/GAME_AGENT_ANALYST.yaml",
     "sense_agent": "agents/GAME_AGENT_SENSE.yaml",
     "questions": "evaluations/demo/demo_questions.yaml",
@@ -53,7 +58,6 @@ ALLOWED_FILES = {
 
 # Ordered agent registry; mirrored in app/web/lib/questions.ts and scripts/build_web_data.py.
 AGENTS = {
-    "finance": "CORTEX_SENSE_DEMO.AGENTS.GAME_AGENT_FINANCE",
     "analyst": "CORTEX_SENSE_DEMO.AGENTS.GAME_AGENT_ANALYST",
     "sense": "CORTEX_SENSE_DEMO.AGENTS.GAME_AGENT_SENSE",
 }

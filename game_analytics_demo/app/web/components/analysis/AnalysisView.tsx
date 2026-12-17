@@ -142,7 +142,7 @@ function EfficiencyTable() {
 function notes(q: EvalQuestion): string[] {
   const out: string[] = [];
   if (q.tier === "tie") {
-    out.push("All three agents can answer from SV_GAME_SALES; Sense also gets its verified queries as context documents.");
+    out.push("Both agents can answer from SV_GAME_SALES; Sense also gets its verified queries, query samples and the revenue guide as context documents.");
   } else {
     out.push(`Tables outside SV_GAME_SALES that Cortex Sense points to: ${q.tables.join(", ")}`);
     if (q.knowledgeDoc) out.push(`Business definitions from the knowledge base stage file ${q.knowledgeDoc}`);
@@ -150,7 +150,7 @@ function notes(q: EvalQuestion): string[] {
   }
   const broken = q.recorded.analyst.ruleFlags.filter((f) => f.status === "fail");
   if (broken.length) {
-    out.push(`The capable analyst found the tables on its own but broke ${broken.map((f) => `"${f.rule}"`).join(" and ")}: ${broken[0].reason} Cortex Sense serves this rule as a correction.`);
+    out.push(`The capable analyst found the tables on its own but broke ${broken.map((f) => `"${f.rule}"`).join(" and ")}: ${broken[0].reason} Cortex Sense serves this method through the revenue guide or a feedback rule.`);
   }
   return out;
 }
@@ -163,12 +163,13 @@ export default function AnalysisView() {
     <div>
       <p className="text-sm text-[var(--text-muted)] mb-2">
         {s.questions} questions scored with answer correctness. Answers, tool steps and judge notes below are from the
-        recorded eval runs ({runs}). Rule checks compare each agent&apos;s SQL with the Cortex Sense feedback rules.
+        recorded eval runs ({runs}). Rule checks compare each agent&apos;s SQL with the methods in the revenue guide
+        (stage_files/revenue_guide.md) and the Cortex Sense feedback rules.
       </p>
 
       <h2 className="text-lg font-bold mb-3 mt-4">Uplift</h2>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-3 gap-3 mb-6">
         {AGENTS.map((a) => (
           <div key={a.key} className="rounded-lg border border-[var(--border)] p-3 text-center">
             <div className="text-2xl font-bold" style={{ color: a.color }}>
@@ -213,7 +214,7 @@ export default function AnalysisView() {
                   <div className="px-5 py-3 border-b border-[var(--border)]">
                     <BehaviorRow q={q} />
                   </div>
-                  <div className="grid grid-cols-1 xl:grid-cols-3 divide-y xl:divide-y-0 xl:divide-x divide-[var(--border)]">
+                  <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-[var(--border)]">
                     {AGENTS.map((a) => <AnswerBlock key={a.key} title={a.label} color={a.color} r={q.recorded[a.key]} />)}
                   </div>
                   <div className="px-5 py-3 border-t border-[var(--border)] bg-[var(--bg)] space-y-1">

@@ -9,8 +9,6 @@
 USE ROLE ACCOUNTADMIN;
 USE SCHEMA CORTEX_SENSE_DEMO.EVALS;
 
-CALL EXECUTE_AI_EVALUATION('START', OBJECT_CONSTRUCT('run_name', 'finance_<% run_suffix %>'),
-     '@CORTEX_SENSE_DEMO.EVALS.EVAL_CONFIG/finance_demo_eval.yaml');
 CALL EXECUTE_AI_EVALUATION('START', OBJECT_CONSTRUCT('run_name', 'analyst_<% run_suffix %>'),
      '@CORTEX_SENSE_DEMO.EVALS.EVAL_CONFIG/analyst_demo_eval.yaml');
 CALL EXECUTE_AI_EVALUATION('START', OBJECT_CONSTRUCT('run_name', 'sense_<% run_suffix %>'),

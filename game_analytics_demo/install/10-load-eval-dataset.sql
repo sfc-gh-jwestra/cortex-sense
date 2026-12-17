@@ -4,7 +4,7 @@
 
 -- Question bank -> CORTEX_SENSE_DEMO.EVALS.EVAL_SOURCE_DEMO_FINANCE_VS_SENSE -> dataset CORTEX_SENSE_DEMO.EVALS.DEMO_FINANCE_VS_SENSE_V4 (the name comes from the eval configs).
 -- A dataset can't be overwritten: after changing questions or ground truth, bump the
--- dataset_name suffix in all three *_demo_eval.yaml files and regenerate.
+-- dataset_name suffix in every *_demo_eval.yaml file and regenerate.
 
 CREATE OR REPLACE TABLE CORTEX_SENSE_DEMO.EVALS.EVAL_SOURCE_DEMO_FINANCE_VS_SENSE (
   QUESTION_ID NUMBER, DEMO_ID VARCHAR, BUCKET VARCHAR, CONCEPT VARCHAR, INPUT_QUERY VARCHAR, GROUND_TRUTH VARIANT
@@ -27,5 +27,4 @@ CALL SYSTEM$CREATE_EVALUATION_DATASET('Cortex Agent', 'CORTEX_SENSE_DEMO.EVALS.E
 
 -- Eval configs (agent, dataset, metric) read by EXECUTE_AI_EVALUATION
 PUT 'file://evaluations/demo/analyst_demo_eval.yaml' @CORTEX_SENSE_DEMO.EVALS.EVAL_CONFIG AUTO_COMPRESS = FALSE OVERWRITE = TRUE;
-PUT 'file://evaluations/demo/finance_demo_eval.yaml' @CORTEX_SENSE_DEMO.EVALS.EVAL_CONFIG AUTO_COMPRESS = FALSE OVERWRITE = TRUE;
 PUT 'file://evaluations/demo/sense_demo_eval.yaml' @CORTEX_SENSE_DEMO.EVALS.EVAL_CONFIG AUTO_COMPRESS = FALSE OVERWRITE = TRUE;

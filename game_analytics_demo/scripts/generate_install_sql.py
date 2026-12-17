@@ -208,7 +208,7 @@ def gen_10():
     return (header("10-load-eval-dataset", "evaluations/demo/demo_questions.yaml and *_demo_eval.yaml")
             + f"-- Question bank -> {source} -> dataset {dataset} (the name comes from the eval configs).\n"
               "-- A dataset can't be overwritten: after changing questions or ground truth, bump the\n"
-              "-- dataset_name suffix in all three *_demo_eval.yaml files and regenerate.\n\n"
+              "-- dataset_name suffix in every *_demo_eval.yaml file and regenerate.\n\n"
             + f"CREATE OR REPLACE TABLE {source} (\n"
               "  QUESTION_ID NUMBER, DEMO_ID VARCHAR, BUCKET VARCHAR, CONCEPT VARCHAR, INPUT_QUERY VARCHAR, GROUND_TRUTH VARIANT\n);\n\n"
             + f"INSERT INTO {source}\n" + "\nUNION ALL ".join(rows) + ";\n\n"

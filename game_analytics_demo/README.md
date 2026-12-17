@@ -6,16 +6,15 @@
 
 A game publisher has two data domains, built like two separate systems. The **catalog** describes each game (genres, engines, awards, accessibility, age ratings, audience similarity). The **sales** system records titles, transactions and revenue. Each is accurate on its own, but they use different keys and spell the same names differently. See [Database](#database).
 
-The demo asks the same ten questions of three Cortex Agents:
+The demo asks the same ten questions of two Cortex Agents:
 
-- **The finance agent** (`GAME_AGENT_FINANCE`) is what most teams build today: an accurate, curated revenue model (the `SV_GAME_SALES` semantic view) behind Cortex Analyst. It answers finance questions correctly, but it can't answer anything outside its view, and it can't cross into the catalog.
 - **The analyst agent** (`GAME_AGENT_ANALYST`) is the quick first pass an organization makes when the sales dashboard starts showing genre and other cross-domain charts and people want to ask questions across domains. It keeps the semantic view and adds catalog search and its own SQL, so it can reach every long-tail table. But it has no business context, so its cross-domain answers are often wrong: it joins on the wrong key, double-counts multi-platform titles, or mixes partial and full genre matches.
-- **The Cortex Sense agent** (`GAME_AGENT_SENSE`) gets its tables, business rules, query patterns and knowledge-base documents from a Cortex Sense context. It answers questions about revenue by genre, award winners, monetization models, engines, accessibility and audience overlap correctly, because the long-tail tables and the rules for using them are in its context.
+- **The Cortex Sense agent** (`GAME_AGENT_SENSE`) gets its tables, business rules, query patterns and knowledge-base documents (the revenue guide, strategy memo, EU brief and five query samples) from a Cortex Sense context. It answers questions about revenue by genre, award winners, monetization models, engines, accessibility and audience overlap correctly, because the long-tail tables and the rules for using them are in its context.
 
 It shows three things:
 
 1. **Cross-domain answers.** Only the Cortex Sense agent reliably joins sales revenue to catalog attributes, and follows company documents such as the FY2027 portfolio strategy memo and the EU loot box regulatory brief.
-2. **Uplift in Accuracy** On the current eval runs, the finance agent answers 3 of 10 questions correctly, the analyst agent 6, and the Cortex Sense agent 10.
+2. **Uplift in Accuracy** On the current eval runs, the analyst agent answers 5 of 10 questions correctly and the Cortex Sense agent 10.
 3. **Tool and Token Usage Uplift** The Cortex Sense agent utilizes less tool calls and less tokens to answer the same questions correctly. Its context steers the Sense agent to the correct answer right away whereas other agents try different tools and probe for context to answer.
 
 ## Project structure
@@ -32,10 +31,10 @@ game_analytics_demo/
 ├── streamlits/             Game sales dashboard
 ├── scripts/                generate_install_sql, record_feedback, build_web_data,
 │                           rule_checks
-├── evaluations/demo/       Question bank and eval configs (finance, analyst, sense)
+├── evaluations/demo/       Question bank and eval configs (analyst, sense)
 ├── documentation/          Database design, join paths, revenue types
 ├── sql/, data/             DDL and parquet data for GAME_CATALOG and GAME_SALES
-└── app/web/                Three-agent demo UI (Next.js + api_server.py)
+└── app/web/                Two-agent demo UI (Next.js + api_server.py)
 ```
 
 ## Architecture
@@ -49,7 +48,7 @@ game_analytics_demo/
 | Dashboard | `CORTEX_SENSE_DEMO.GAME_SALES.GAME_SALES_DASHBOARD` | [`streamlits/`](streamlits/) |
 | Context | `CORTEX_SENSE_DEMO.CONTEXTS.GAME_ANALYTICS_CTX` | [`context/scope.yaml`](context/scope.yaml), rules in [`scripts/record_feedback.py`](scripts/record_feedback.py) |
 | Knowledge base | `@CORTEX_SENSE_DEMO.CONTEXTS.KNOWLEDGE_BASE` | [`stage_files/`](stage_files/) |
-| Agents | `CORTEX_SENSE_DEMO.AGENTS.GAME_AGENT_FINANCE`, `GAME_AGENT_ANALYST`, `GAME_AGENT_SENSE` | [`agents/`](agents/) |
+| Agents | `CORTEX_SENSE_DEMO.AGENTS.GAME_AGENT_ANALYST`, `GAME_AGENT_SENSE` | [`agents/`](agents/) |
 | Evals | `CORTEX_SENSE_DEMO.EVALS` (dataset, `EVAL_CONFIG` stage, `DEMO_AGENT_RESULTS`) | [`evaluations/demo/`](evaluations/demo/) |
 | Demo UI | Next.js app plus a Flask API, run locally | [`app/web/`](app/web/) |
 
@@ -86,7 +85,7 @@ The demo creates one database, `CORTEX_SENSE_DEMO`:
 
 | Schema | Holds |
 |---|---|
-| `AGENTS` | The three agents |
+| `AGENTS` | The two agents |
 | `CONTEXTS` | The Cortex Sense context and the knowledge-base stage |
 | `EVALS` | Eval dataset, configs and recorded results |
 | `GAME_CATALOG` | Game attributes: 90 games with genres, engines, awards, accessibility, ratings, modes, similarity and genre whitespace |
@@ -119,11 +118,11 @@ snow sql -c CORTEX_SENSE_DEMO_CONN --enable-templating NONE -f install/<file>.sq
 | 06 | `06-upload-knowledge-base.sql` | Uploads the strategy memo and EU brief from `stage_files/`, and the five query-by-example SQL samples (markdown) from `stage_files/query_samples/`, to the knowledge-base stage. |
 | 07 | `07-create-context.sql` (generated) | Registers the Cortex Sense context, writes its scope from `context/scope.yaml`, and queues a build. |
 | 08 | `08-record-feedback.sql` (generated) | Records the business rules from `scripts/record_feedback.py`. They apply as soon as they're recorded. |
-| 09 | `09-deploy-agents.sql` (generated) | Creates the three agents from `agents/*.yaml`. |
-| 10 | `10-load-eval-dataset.sql` (generated) | Loads the questions and ground truth from `evaluations/demo/demo_questions.yaml` into an eval dataset, and uploads the three eval configs. |
+| 09 | `09-deploy-agents.sql` (generated) | Creates the two agents from `agents/*.yaml`. |
+| 10 | `10-load-eval-dataset.sql` (generated) | Loads the questions and ground truth from `evaluations/demo/demo_questions.yaml` into an eval dataset, and uploads the two eval configs. |
 | 11 | `11-check-context-build.sql` | Reports whether the context build has finished (`CONTEXT_READY`). |
 | 12 | `12-run-evals.sql` | Starts one eval run per agent. It's templated with a run-name suffix: `snow sql -c CORTEX_SENSE_DEMO_CONN --enable-templating STANDARD -D run_suffix=run1 -f install/12-run-evals.sql` |
-| 13 | `app/web/.venv/bin/python scripts/build_web_data.py --runs finance=finance_run1,analyst=analyst_run1,sense=sense_run1` | Reads each run's answers, scores and traces, refreshes `EVALS.DEMO_AGENT_RESULTS`, and writes `app/web/lib/demo_data.json` for the UI. |
+| 13 | `app/web/.venv/bin/python scripts/build_web_data.py --runs analyst=analyst_run1,sense=sense_run1` | Reads each run's answers, scores and traces, refreshes `EVALS.DEMO_AGENT_RESULTS`, and writes `app/web/lib/demo_data.json` for the UI. |
 | 14 | See [Demo UI](#demo-ui) | Installs the UI dependencies and starts the app. |
 
 **The context build takes a while.** Step 07 queues the Cortex Sense build, which runs in the background and often takes a few hours. Until it finishes, the Sense agent can't retrieve its table documents or the knowledge-base files. So wait for step 11 to report `CONTEXT_READY = TRUE` before running the evals in step 12. Steps 08 to 10 don't depend on the build, so you can run them while it's in progress.
@@ -132,7 +131,7 @@ snow sql -c CORTEX_SENSE_DEMO_CONN --enable-templating NONE -f install/<file>.sq
 
 ## Install everything with one command
 
-[`install.sh`](install.sh) runs steps 00 to 14 in order. It waits for the context build at step 11 (checking every 5 minutes), starts the evals and waits for all three, then builds the UI data and starts the app at http://localhost:3000.
+[`install.sh`](install.sh) runs steps 00 to 14 in order. It waits for the context build at step 11 (checking every 5 minutes), starts the evals and waits for both, then builds the UI data and starts the app at http://localhost:3000.
 
 ```bash
 bash install.sh              # everything, waiting for the build and the evals
@@ -167,11 +166,11 @@ CoCo creates the plan first, so you can see every object it will create before a
 
 ## Running the evals again
 
-The demo compares how each of the three agents answers a set of golden questions using Snowflake Agentic Evals. It displays the comparison and an analysis in a Next.js app UI. The ten questions in [`evaluations/demo/demo_questions.yaml`](evaluations/demo/demo_questions.yaml) are of two kinds. Two are ties that every agent can answer from `SV_GAME_SALES`. The other eight need catalog tables, business rules or knowledge-base documents; S07 depends on the strategy memo and S08 on the EU brief. Each question's ground truth was computed on `CORTEX_SENSE_DEMO` with SQL (`gt_sql`) that follows the feedback rules. The eval judge sees only the ground-truth text; the UI also shows the rows `gt_sql` returns.
+The demo compares how the two agents answer a set of golden questions using Snowflake Agentic Evals. It displays the comparison and an analysis in a Next.js app UI. The ten questions in [`evaluations/demo/demo_questions.yaml`](evaluations/demo/demo_questions.yaml) are of two kinds. Two are ties that both agents can answer from `SV_GAME_SALES`. The other eight need catalog tables, business rules or knowledge-base documents; S07 depends on the strategy memo and S08 on the EU brief. Each question's ground truth was computed on `CORTEX_SENSE_DEMO` with SQL (`gt_sql`) that follows the revenue guide and the feedback rules. The eval judge sees only the ground-truth text; the UI also shows the rows `gt_sql` returns.
 
 The evals are already run in batch and ready for the UI to show. However, if the agents are changed, you will want to re-run the evals in batch again and record them for the UI to display.
 
-Easy button: to re-run evals simply ask CoCo to run batch evals on all three agents and then update the UI's recorded results. To manually re-run the evals, run step 12 with a new suffix (run names must be unique), and then step 13 with the new run names:
+Easy button: to re-run evals simply ask CoCo to run batch evals on both agents and then update the UI's recorded results. To manually re-run the evals, run step 12 with a new suffix (run names must be unique), and then step 13 with the new run names:
 
 ```bash
 bash install.sh --from 12
@@ -179,7 +178,7 @@ bash install.sh --from 12
 
 - **A new feedback rule** (use `$context-builder` or the script; type must be `procedural`, `retrieval_steer` or `annotation`) takes effect as soon as it's recorded; no rebuild is needed. Add it to `RECORDS` in `scripts/record_feedback.py`, record just that rule with `python3 scripts/record_feedback.py --only "<first concept>"`, and re-run the evals.
 - **A scope change** (`context/scope.yaml`), new tables or new knowledge-base files need a rebuild. Run steps 00, 06 (if documents changed) and 07, then wait for step 11.
-- **Changed questions or ground truth** need a new dataset, because a dataset can't be overwritten. Bump the `dataset_name` suffix in all three `evaluations/demo/*_demo_eval.yaml` files, then run steps 00 and 10.
+- **Changed questions or ground truth** need a new dataset, because a dataset can't be overwritten. Bump the `dataset_name` suffix in both `evaluations/demo/*_demo_eval.yaml` files, then run steps 00 and 10.
 
 ## Demo UI
 
@@ -199,22 +198,15 @@ npm run build && npx next start -p 3000   # http://localhost:3000
 
 The UI has three tabs:
 
-- **Setup.** This tab explains the demo before any question is asked. It shows the architecture, the data each of the three agents can reach, the deployed definition of each agent, and the sources that make up the Cortex Sense context.
-- **Comparison.** This tab puts the three agents side by side for one question at a time. Each panel shows the agent's answer and its score, and badges for the business rules its SQL followed or broke. Below that is a numbered trace of what the agent did: the question it sent to Cortex Analyst, each SQL statement it ran with a preview of the first rows returned, and the chart it drew. The judge's explanation of the score follows. Under the three panels are the expected answer, the rows its ground-truth SQL returns, and a verdict for each agent. In live mode, you can ask your own question. It goes to all three agents and comes back with the same traces and rule checks, but no score.
-- **Analysis.** This tab summarizes all ten questions. It shows each agent's overall score, then a behavior table that gives, for each question, every agent's score, how many steps it took, which tables it touched, and its rule checks. All three answers follow, with their traces.
+- **Setup.** This tab explains the demo before any question is asked. It shows the architecture, the data each agent can reach, the deployed definition of each agent, and the sources that make up the Cortex Sense context: the revenue guide, strategy memo, EU brief, five query samples, scope, semantic view and feedback rules.
+- **Comparison.** This tab puts the two agents side by side for one question at a time. Each panel shows the agent's answer and its score, and badges for the business rules its SQL followed or broke. Below that is a numbered trace of what the agent did: the question it sent to Cortex Analyst, each SQL statement it ran with a preview of the first rows returned, and the chart it drew. The judge's explanation of the score follows. Under the two panels are the expected answer, the rows its ground-truth SQL returns, and a verdict for each agent. In live mode, you can ask your own question. It goes to both agents and comes back with the same traces and rule checks, but no score.
+- **Analysis.** This tab summarizes all ten questions. It shows each agent's overall score, then a behavior table that gives, for each question, every agent's score, how many steps it took, which tables it touched, and its rule checks. Both answers follow, with their traces.
 
-The rule checks are deterministic regex checks of an agent's SQL against six of the feedback rules: sales-to-catalog mapping, monthly rather than cumulative income, lifecycle phases from release date, fully matched genres, income counted once per title, and a digital title taken from its product. A check skips exploratory queries such as `SELECT * ... LIMIT 3`, which only look at a table.
+The rule checks are deterministic regex checks of an agent's SQL against seven methods from the revenue guide and the feedback rules: sales-to-catalog mapping, monthly rather than cumulative income, lifecycle phases from release date, fully matched genres, income counted once per title, a digital title taken from its product, and Game of the Year wins. A check skips exploratory queries such as `SELECT * ... LIMIT 3`, which only look at a table.
 
 ## Agents
 
-The project has 3 agents defined and used to understand the uplift Cortex Sense offers. 
-
-```
-GAME_AGENT_FINANCE (baseline)
-  └── Cortex Analyst → CORTEX_SENSE_DEMO.GAME_SALES.SV_GAME_SALES
-```
-
-- **GAME_AGENT_FINANCE** ([spec](agents/GAME_AGENT_FINANCE.yaml)) has one Cortex Analyst tool over `SV_GAME_SALES`, plus `data_to_chart`. The Finance Agent was built for the CFO, and finance department to ask questions about revenue and sales. It uses a semantic view that is curated to answer these questions accurately, but it not capable of stepping outside the bounds of its finance/commerce domain. We call this the baseline. It is what many customers build to start.
+The project has 2 agents defined and used to understand the uplift Cortex Sense offers. 
 
 ```
 GAME_AGENT_ANALYST (capable analyst, no Cortex Sense)
@@ -222,7 +214,7 @@ GAME_AGENT_ANALYST (capable analyst, no Cortex Sense)
   └── own SQL + catalog search (AgenticAnalystAllowArbitrarySQL, EnableStandaloneExecuteSqlTool)
 ```
 
-- **GAME_AGENT_ANALYST** ([spec](agents/GAME_AGENT_ANALYST.yaml)) has the same Cortex Analyst tool and `data_to_chart`, plus the experimental flags `AgenticAnalystAllowArbitrarySQL` (its own SQL on any readable table), `EnableStandaloneExecuteSqlTool` (catalog and tool search) and `FallbackWarehouse: COMPUTE_WH`. Its instructions are an analyst's habits (explore schemas, check cardinality, state assumptions) without business rules. It shows what a strong agent gets right by exploring, and which rules it still breaks without Cortex Sense. Agent tools run with the caller's role, so an analyst agent run as `ACCOUNTADMIN` can also find and read the knowledge-base stage. This agent represents a highly capable analyst that can search across schemas to discover tables, views, and more then build reasonable SQL to answer questions. While the analyst can probe and discover data and helpful joins, it does not have the full breadth of rules for how the business operates.
+- **GAME_AGENT_ANALYST** ([spec](agents/GAME_AGENT_ANALYST.yaml)) has a Cortex Analyst tool over `SV_GAME_SALES` and `data_to_chart`, plus the experimental flags `AgenticAnalystAllowArbitrarySQL` (its own SQL on any readable table), `EnableStandaloneExecuteSqlTool` (catalog and tool search) and `FallbackWarehouse: COMPUTE_WH`. Its instructions are an analyst's habits (explore schemas, check cardinality, state assumptions) without business rules. It shows what a strong agent gets right by exploring, and which rules it still breaks without Cortex Sense. Agent tools run with the caller's role, so an analyst agent run as `ACCOUNTADMIN` can also find and read the knowledge-base stage. This agent represents a highly capable analyst that can search across schemas to discover tables, views, and more then build reasonable SQL to answer questions. While the analyst can probe and discover data and helpful joins, it does not have the full breadth of rules for how the business operates.
 
 ```
 GAME_AGENT_SENSE (declared cortex_sense tool)
@@ -243,6 +235,6 @@ GAME_AGENT_SENSE (declared cortex_sense tool)
 The project's Cortex Sense [scope.yaml](context/scope.yaml) references numerous data sources to build its context and help it learn the business.
 
 - **Feedback rules.** `RECORDS` in [`scripts/record_feedback.py`](scripts/record_feedback.py) is the source of truth for the operating rules. Each rule is one of the three feedback types the `context-builder` skill accepts: `procedural` (always applies), `retrieval_steer` (use this table for questions like this) or `annotation` (a durable caveat about the data). They're served to the agent as corrections at query time. Business definitions and relationships (for example what a breakout hit is, or how sales titles map to catalog games) are governed meaning; in a new project author those in a Business Ontology with `$context-builder` rather than as feedback.
-- **Semantic view as context.** `SV_GAME_SALES` is a scope source, so its definitions, custom instructions and verified queries are documents the Sense agent reads. For the finance and analyst agents, it's their Cortex Analyst tool.
+- **Semantic view as context.** `SV_GAME_SALES` is a scope source, so its definitions, custom instructions and verified queries are documents the Sense agent reads. For the analyst agent, it's its Cortex Analyst tool.
 - **Query history.** The `query_history` source mines the account's existing query history for join patterns.
 - **Knowledge base.** The strategy memo and EU brief in `stage_files/` are indexed through the `stage_files` source. The SQL files in `stage_files/query_samples/` are indexed by their own rule as query-by-example samples of the cross-schema joins.

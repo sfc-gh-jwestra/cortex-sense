@@ -9,6 +9,27 @@ import TokenCount from "@/components/common/TokenCount";
 
 type Responses = Partial<Record<AgentKey, AgentResponse>>;
 
+// The agent's data_to_chart output arrives in the answer text as "[chart]" plus a fenced Vega-Lite JSON spec.
+const CHART_BLOCK = /\[chart\]\s*```[a-z]*\s*([\s\S]*?)```/gi;
+
+function splitCharts(text: string): { body: string; charts: string[] } {
+  const charts: string[] = [];
+  const body = text.replace(CHART_BLOCK, (_, spec: string) => {
+    charts.push(spec.trim());
+    return "";
+  }).trim();
+  return { body, charts };
+}
+
+function CollapsedChart({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="mt-4 border border-[var(--border)] rounded-lg overflow-hidden">
+      <summary className="cursor-pointer text-xs px-3 py-1.5 bg-[var(--bg)] text-[var(--text-muted)] font-semibold">{title}</summary>
+      <div className="border-t border-[var(--border)]">{children}</div>
+    </details>
+  );
+}
+
 function ScoreBadge({ score }: { score?: number | null }) {
   if (score === undefined || score === null) return null;
   const ok = score >= PASS;
@@ -30,6 +51,7 @@ function AgentPanel({ label, sublabel, response, color }: { label: string; subla
       </div>
     );
   }
+  const { body, charts } = splitCharts(response.text);
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] overflow-hidden"
          style={{ borderLeftWidth: "4px", borderLeftColor: color }}>
@@ -53,18 +75,20 @@ function AgentPanel({ label, sublabel, response, color }: { label: string; subla
       <div className="p-5">
         {response.text ? (
           <div className="text-sm leading-relaxed prose prose-sm dark:prose-invert max-w-none">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{response.text}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{body}</ReactMarkdown>
           </div>
         ) : (
           <p className="text-sm text-[var(--text-muted)] italic">No text response</p>
         )}
+        {charts.map((spec, i) => (
+          <CollapsedChart key={`spec-${i}`} title={`Chart${charts.length > 1 ? ` ${i + 1}` : ""} (Vega-Lite spec)`}>
+            <pre className="text-[11px] leading-snug whitespace-pre-wrap font-mono p-3 max-h-96 overflow-auto">{spec}</pre>
+          </CollapsedChart>
+        ))}
         {response.htmlArtifacts.map((html, i) => (
-          <div key={i} className="mt-4 border border-[var(--border)] rounded-lg overflow-hidden">
-            <div className="text-xs px-3 py-1.5 bg-[var(--bg)] text-[var(--text-muted)] border-b border-[var(--border)]">
-              Chart
-            </div>
+          <CollapsedChart key={`html-${i}`} title={`Chart${response.htmlArtifacts.length > 1 ? ` ${i + 1}` : ""}`}>
             <iframe srcDoc={html} className="w-full border-0" style={{ height: "400px" }} sandbox="allow-scripts" />
-          </div>
+          </CollapsedChart>
         ))}
         <AgentTrace steps={response.steps} flags={response.ruleFlags} judge={response.judgeExplanation} />
       </div>
@@ -93,8 +117,8 @@ function firstSentence(text?: string | null) {
 const blank = { text: "", score: null, elapsed: 0, run: null, steps: [], ruleFlags: [], judgeExplanation: null, tablesUsed: [] };
 const CUSTOM: EvalQuestion = {
   id: "Custom", tier: "", concept: "", q: "", expected: "", source: "Live question", tables: [], rules: [],
-  verdicts: { finance: null, analyst: null, sense: null },
-  recorded: { finance: blank, analyst: blank, sense: blank },
+  verdicts: { analyst: null, sense: null },
+  recorded: { analyst: blank, sense: blank },
 };
 
 export default function ComparisonView() {
@@ -134,7 +158,7 @@ export default function ComparisonView() {
       setResponses(data);
     } catch (err: any) {
       const e: AgentResponse = { text: `Error: ${err.message}. Is api_server.py running?`, htmlArtifacts: [], elapsed: 0 };
-      setResponses({ finance: e, analyst: e, sense: e });
+      setResponses({ analyst: e, sense: e });
     }
     setLoading(false);
   };
@@ -189,12 +213,12 @@ export default function ComparisonView() {
               disabled={loading}
               className="px-6 py-2 rounded-lg bg-[var(--sense)] text-white font-medium text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
-              {loading ? "Running..." : "Ask All Agents"}
+              {loading ? "Running..." : "Ask Both Agents"}
             </button>
           </div>
         </div>
         <p className="text-[11px] text-[var(--text-muted)] mt-2">
-          Recorded replays the scored answers and tool steps from the latest demo eval runs instantly. Live calls all three agents now (about 10 to 90 seconds) and scores each answer against the expected answer with a live judge.
+          Recorded replays the scored answers and tool steps from the latest demo eval runs instantly. Live calls both agents now (about 10 to 90 seconds) and scores each answer against the expected answer with a live judge.
         </p>
 
         <div className="mt-4 pt-4 border-t border-[var(--border)]">
@@ -239,13 +263,13 @@ export default function ComparisonView() {
       {loading && (
         <div className="text-center py-6 text-[var(--text-muted)]">
           <div className="inline-block w-8 h-8 border-2 border-[var(--sense)] border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-sm">Running all three agents in parallel...</p>
+          <p className="text-sm">Running both agents in parallel...</p>
         </div>
       )}
 
       {/* Side-by-side results */}
       {(Object.keys(responses).length > 0 || loading) && (
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
           {AGENTS.map((a) => (
             <AgentPanel key={a.key} label={a.label} sublabel={a.sublabel} response={responses[a.key] ?? null} color={a.color} />
           ))}
@@ -262,7 +286,7 @@ export default function ComparisonView() {
               <>
                 <MiniTable columns={currentQ.expectedRows.columns} rows={currentQ.expectedRows.rows} total={currentQ.expectedRows.total} />
                 <details className="mt-2 text-xs">
-                  <summary className="cursor-pointer font-semibold">Ground-truth SQL (follows the feedback rules)</summary>
+                  <summary className="cursor-pointer font-semibold">Ground-truth SQL (follows the revenue guide and feedback rules)</summary>
                   <pre className="text-[11px] whitespace-pre-wrap font-mono mt-1">{currentQ.expectedRows.sql}</pre>
                 </details>
               </>

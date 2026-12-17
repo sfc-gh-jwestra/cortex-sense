@@ -5,10 +5,10 @@
 # Each step is a numbered file in install/ (or a command for 00, 13, 14) and runs in order:
 #   00 generate the SQL files from their sources   07 create the context and queue its build
 #   01 database, schemas, stages, file format       08 record the feedback rules
-#   02 load data (tables, COPY INTO, views, DTs)   09 deploy the three agents
+#   02 load data (tables, COPY INTO, views, DTs)   09 deploy the two agents  
 #   03 semantic view SV_GAME_SALES                  10 eval dataset and configs
 #   04 Streamlit dashboard                          11 wait for the context build (often hours)
-#   06 upload the knowledge base                    12 run the three evals and wait for them
+#   06 upload the knowledge base                    12 run the two evals and wait for them
 #                                                   13 build the UI data   14 start the UI
 #
 # Usage: ./install.sh [--from NN] [--only NN] [--no-wait] [--list]
@@ -120,8 +120,8 @@ run_step() {
     12)
       local suffix; suffix="$(date +%Y%m%d_%H%M)"
       snow sql -c "$CONN" --enable-templating STANDARD -D "run_suffix=$suffix" -f "$(step_file 12)"
-      for a in finance analyst sense; do state_set "RUN_$(tr a-z A-Z <<<"$a")" "${a}_${suffix}"; done
-      for a in finance analyst sense; do
+      for a in analyst sense; do state_set "RUN_$(tr a-z A-Z <<<"$a")" "${a}_${suffix}"; done
+      for a in analyst sense; do
         local run="${a}_${suffix}" status=""
         while :; do
           status="$(snow sql -c "$CONN" --enable-templating NONE --format json -q \

@@ -8,12 +8,17 @@ import { ConfigData } from "@/lib/types";
 const CODE_EXT = [".py", ".yaml", ".yml", ".sql"];
 
 const SOURCES: { key: string; title: string; detail: string }[] = [
+  { key: "revenue_guide", title: "Stage file: Revenue guide", detail: "revenue_guide.md: the three revenue streams, Total Gross Revenue, game, genre, monthly and quarterly revenue, the sales-to-catalog bridge" },
   { key: "strategy_memo", title: "Stage file: FY2027 portfolio strategy memo", detail: "sony_portfolio_strategy_fy2027.md: Core, Growth and Harvest franchise tiers, strategic priorities" },
   { key: "eu_brief", title: "Stage file: EU loot box regulatory brief", detail: "eu_regulatory_brief_loot_boxes.md: EU risk rubric (HIGH, ELEVATED, WATCH, LOW) and mitigations" },
-  { key: "scope", title: "Cortex Sense scope", detail: "scope.yaml: catalog objects and query history for GAME_CATALOG and GAME_SALES, Streamlit app, SV_GAME_SALES, knowledge base stage" },
-  { key: "finance_sv", title: "Semantic view: SV_GAME_SALES", detail: "Cortex Analyst tool for the finance and analyst agents (digital, hardware and subscription revenue); a context document for Cortex Sense" },
-  { key: "feedback_rules", title: `Feedback rules (${DEMO_DATA.rules.length})`, detail: "record_feedback.py: business definitions, procedures and retrieval steers" },
-  { key: "finance_agent", title: "Agent spec: GAME_AGENT_FINANCE", detail: "Without Cortex Sense: Cortex Analyst tool over SV_GAME_SALES only" },
+  { key: "qs_developer", title: "Query sample: revenue by developer", detail: "query_samples/01: base path from sales to the catalog, revenue by developer type" },
+  { key: "qs_genre", title: "Query sample: revenue by top-level genre", detail: "query_samples/02: one-to-many genre join, top-level genre revenue per year" },
+  { key: "qs_engine", title: "Query sample: engine revenue", detail: "query_samples/03: multi-hop catalog join, average revenue per game by engine" },
+  { key: "qs_awards", title: "Query sample: award wins by awarding body", detail: "query_samples/04: reduce to one row per game before joining awards, revenue by awarding body" },
+  { key: "qs_similar", title: "Query sample: overlapping game pairs", detail: "query_samples/05: pair table joined twice, cross-franchise pairs ranked by combined revenue" },
+  { key: "scope", title: "Cortex Sense scope", detail: "scope.yaml: catalog objects and query history for GAME_CATALOG and GAME_SALES, the Streamlit dashboard, SV_GAME_SALES, and the knowledge base stage (revenue guide, memo, EU brief, query samples)" },
+  { key: "sv", title: "Semantic view: SV_GAME_SALES", detail: "Cortex Analyst tool for the capable analyst (digital, hardware and subscription revenue); a context document for Cortex Sense" },
+  { key: "feedback_rules", title: `Feedback rules (${DEMO_DATA.rules.length})`, detail: "record_feedback.py: fiscal year, release dates, publisher names, ratings and EU risk, awards, accessibility, live service, overlap and engine revenue" },
   { key: "analyst_agent", title: "Agent spec: GAME_AGENT_ANALYST", detail: "Capable analyst without Cortex Sense: Cortex Analyst plus catalog search and its own SQL on any table" },
   { key: "sense_agent", title: "Agent spec: GAME_AGENT_SENSE", detail: "With Cortex Sense: cortex_sense tool on GAME_ANALYTICS_CTX" },
   { key: "questions", title: "Demo question bank", detail: "demo_questions.yaml: 2 ties and 8 long-tail questions" },
@@ -84,23 +89,15 @@ export default function ContextView() {
       <section>
         <h2 className="text-lg font-bold mb-3">Data each agent can reach</h2>
         {configError && <p className="text-xs text-red-600 mb-2">Could not load live config: {configError}</p>}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-4">
-            <div className="font-semibold text-sm mb-1" style={{ color: "var(--baseline)" }}>
-              Without Cortex Sense: {config ? config.svTables.length : "..."} tables
-            </div>
-            <div className="text-xs text-[var(--text-muted)] mb-2">Logical tables in SV_GAME_SALES, through Cortex Analyst only</div>
-            <ul className="text-xs font-mono space-y-0.5">
-              {config?.svTables.map((t) => <li key={t.name}>{t.schema ? `${t.schema}.${t.base}` : t.name}</li>)}
-            </ul>
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-4">
             <div className="font-semibold text-sm mb-1" style={{ color: "var(--analyst)" }}>
-              Capable analyst: {config ? config.allTables.length : "..."} tables and views
+              Capable analyst (without Cortex Sense): {config ? config.allTables.length : "..."} tables and views
             </div>
             <div className="text-xs text-[var(--text-muted)] mb-2">
-              SV_GAME_SALES through Cortex Analyst, plus catalog search, INFORMATION_SCHEMA and its own SQL on every
-              readable table. No business rules, query history or knowledge base documents.
+              SV_GAME_SALES ({config ? config.svTables.length : "..."} logical tables) through Cortex Analyst, plus catalog
+              search, INFORMATION_SCHEMA and its own SQL on every readable table. No business rules, query history,
+              revenue guide or query samples.
             </div>
             <div className="text-xs font-mono max-h-48 overflow-auto columns-2">
               {config?.allTables.map((t) => <div key={`${t.schema}.${t.name}`}>{t.schema}.{t.name}</div>)}
@@ -112,8 +109,8 @@ export default function ContextView() {
               {" "}{config ? config.longTailTables.length : "..."} outside the semantic view
             </div>
             <div className="text-xs text-[var(--text-muted)] mb-2">
-              The same tables, plus {DEMO_DATA.rules.length} feedback rules, query patterns, the semantic view and the
-              knowledge base documents
+              The same tables, plus {DEMO_DATA.rules.length} feedback rules, query history, the semantic view and
+              dashboard, the revenue guide, strategy memo, EU brief and 5 query samples
             </div>
             <div className="text-xs font-mono max-h-48 overflow-auto columns-2">
               {config?.longTailTables.map((t) => <div key={`${t.schema}.${t.name}`}>{t.schema}.{t.name}</div>)}
