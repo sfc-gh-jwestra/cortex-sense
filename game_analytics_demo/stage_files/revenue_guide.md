@@ -14,9 +14,9 @@ The company earns money in three independent ways. Each has its own transaction 
 
 All three are gross figures. Only digital sales also have a net figure: `NET_DEVELOPER_REVENUE` is gross minus the platform commission. The streams start in different years, so all-time totals cover different spans of history for each.
 
-## 2. Total company revenue
+## 2. Total Gross Revenue
 
-Total company revenue (also called total gross revenue or total company gross revenue) is hardware + subscriptions + digital, **each summed on its own table first**, then added together. `SV_GAME_SALES` models it as the metric `TOTAL_GROSS_REVENUE`.
+Total Gross Revenue is the company-wide revenue figure: hardware + subscriptions + digital, **each summed on its own table first**, then added together. `SV_GAME_SALES` models it as the metric `TOTAL_GROSS_REVENUE`.
 
 ```sql
 SELECT 'Hardware' AS stream, SUM(GROSS_REVENUE) AS gross_revenue FROM CORTEX_SENSE_DEMO.GAME_SALES.HARDWARE_SALES_TRANSACTIONS
@@ -28,14 +28,14 @@ SELECT 'Digital game sales', SUM(GROSS_REVENUE) FROM CORTEX_SENSE_DEMO.GAME_SALE
 
 Rules:
 
-- **It's a company-wide figure only.** Hardware sales and subscription charges can't be attributed to a game, so total company revenue is **never** broken down by title, genre, franchise, developer or publisher. Any per-game breakdown uses digital revenue (section 4) and must say that it excludes hardware and subscriptions.
+- **It's a company-wide figure only.** Hardware sales and subscription charges can't be attributed to a game, so Total Gross Revenue is **never** broken down by title, genre, franchise, developer or publisher. Any per-game breakdown uses digital revenue (section 4) and must say that it excludes hardware and subscriptions.
 - **Never join the three transaction tables together** before summing (for example through customers). Joining multiplies rows and inflates the total. Aggregate each stream first, then combine. The same applies to revenue per customer.
 - **For a period, filter each stream by its own date column.**
 - **A "net" company total doesn't exist.** At most it would be digital net + hardware gross + subscription gross, and it must be labelled that way.
 
 ## 3. Pre-built revenue tables: the same digital revenue, not extra revenue
 
-These tables repeat the **digital** stream, pre-aggregated. They're convenient, but they aren't additional revenue. **Never add any of them to the digital transactions, to each other, or to total company revenue**, because that double counts.
+These tables repeat the **digital** stream, pre-aggregated. They're convenient, but they aren't additional revenue. **Never add any of them to the digital transactions, to each other, or to Total Gross Revenue**, because that double counts.
 
 | Table | Grain | Use it for |
 |---|---|---|
@@ -175,7 +175,7 @@ Revenue **by purchase type** (how much came from DLC purchases, loot box purchas
 
 | Question | Use |
 |---|---|
-| Total company revenue, revenue mix by stream | All three streams, each summed separately (section 2) |
+| Total Gross Revenue, revenue mix by stream | All three streams, each summed separately (section 2) |
 | Revenue of a game, title, franchise, publisher, developer, engine | Digital: `GAME_REVENUE.INCOME`, mapped to the catalog through the distinct title-code list (sections 4 and 5) |
 | Revenue by genre | Digital, fully matched detailed genres by default; top-level genres via roll-up only when asked (section 6) |
 | Revenue by monetization model | Title tags in `GAME_MONETIZATION` (section 10) |
